@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd -P)
+NODE_BIN=${NODE_BIN:-node}
+
+if ! command -v "$NODE_BIN" >/dev/null 2>&1; then
+  printf 'Erro: Node.js não encontrado (%s). Instale Node.js 22.18 ou superior ou configure NODE_BIN.\n' "$NODE_BIN" >&2
+  exit 1
+fi
+
+if ! "$NODE_BIN" -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && minor < 18)) process.exit(1);' >/dev/null 2>&1; then
+  printf 'Erro: Node.js 22.18 ou superior é necessário; não foi possível validar %s.\n' "$NODE_BIN" >&2
+  exit 1
+fi
+
+exec "$NODE_BIN" --experimental-strip-types --no-warnings "$ROOT/src/cli.ts" "$@"
