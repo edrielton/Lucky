@@ -73,7 +73,7 @@
 - [ ] Montar `dist/release/Lucky/` com `package.json`, `README.md`, `src/`, `test/`, `pc-extension/` e o binário em `dist/lucky`; não copiar `node_modules`, `.git`, `.superpowers`, bancos ou workspaces.
 - [ ] Gerar tar.gz e checksum; adicionar teste/script smoke que extrai o pacote, esconde Node/npm do `PATH`, fornece `LUCKY_HOME`/`LUCKY_WORKSPACE` temporários e dirige `analisar`, `evoluir`, `autocorrigir` e `sair` no binário real.
 - [ ] Executar `npm run build:executable && npm run smoke:executable`; esperado integridade OK, análise real, falha fechada sem Docker e exit 0.
-- [ ] Executar `npm test`, `npm run typecheck` e atualizar somente os hashes protegidos alterados; esperado 94/94 e integridade 22 arquivos PASS.
+- [ ] Executar `npm test`, `npm run typecheck` e atualizar somente os hashes protegidos alterados; esperado 95/95 e integridade 22 arquivos PASS.
 - [ ] Registrar `feat: add standalone Linux ARM64 build`.
 
 ### Task 3: Documentação, revisão e publicação
@@ -88,7 +88,7 @@
 - Produces: branch pública e Release `v0.3.0-supervised.1` com pacote e SHA-256.
 
 - [ ] Documentar launcher, requisitos, plataforma do binário, extração, execução, checksum, build e limitação Docker/modelo.
-- [ ] Executar `npm test`, `npm run selftest`, `npm run typecheck`, `npm run verify:integrity`, `npm run qa`, `npm run build:executable`, `npm run smoke:executable` e `git diff --check`; esperado todos PASS, 94/94.
+- [ ] Executar `npm test`, `npm run selftest`, `npm run typecheck`, `npm run verify:integrity`, `npm run qa`, `npm run build:executable`, `npm run smoke:executable` e `git diff --check`; esperado todos PASS, 95/95.
 - [ ] Gerar pacote de revisão de toda a branch e solicitar revisão independente somente leitura; corrigir Critical/Important com regressões antes de publicar e registrar Minor deferido.
 - [ ] Verificar `git status --short` limpo, branch correta e `gh auth status`; não publicar se houver artefato não registrado, falha de autenticação ou validação pendente.
 - [ ] Fazer push de `feat/supervised-development-release` para `origin`, criar Release `v0.3.0-supervised.1` direcionada à branch com o pacote e `.sha256`, e incluir notas com validações e limitação Docker/modelo.

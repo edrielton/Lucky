@@ -6,13 +6,13 @@
  */
 export const RELEASE_HASHES: Readonly<Record<string, string>> = Object.freeze({
   "src/security/integrity.ts": "47a68ffc5b2b74819d92ad15a0720a26587e8d8d0bdfdbfe58796a8d28ac3ef5",
-  "package.json": "d950451952336762d04fa8a0a4bde24ac240531e515efc966e03b6e72f7dc564",
+  "package.json": "63fe81901ab89d0fc4c23baaecce361f152430af680e31ac222f3d152681d891",
   "src/kernel/policy.ts": "e38481b7e72ef2f92d4fc98637fb863af9e09cc099da9233849eb6f9c9b052e6",
   "src/kernel/approval.ts": "93a38d88dfa22d302450bfd465ffdf8b67c2c1eaff32b187ee5ec0dec2a93636",
   "src/development/supervised.ts": "4284b3484ddde7229cafbd21341233e107c159e2e2e8c443b89f68978584eadc",
   "src/exec.ts": "b0c70e0784b468db1bbefbe1c28bb80b977c80987c21b0e7aceaa567ed304239",
   "src/agent/loop.ts": "9eaff17894acd0d3e00a8c15c8e1b1f8f2a323cf559581185a671675e29393a8",
-  "src/cli.ts": "b3fc3b0e7aaec9a98b625b1b804bd08448dcb53cbe96d5c32fb5ea6ea8ab8f9d",
+  "src/cli.ts": "1faf53bfa47dda5afb634b61cfaf2f6495c8159ce9b40183449c35fbc91c0e94",
   "src/bridge/server.ts": "b89fd8b355fd65a4b31a6179596ce2cbb84a82fbf9231ea22514f79dbb2caf66",
   "pc-extension/manifest.json": "2efb4dcff9a5df34e31172cdc2b1c849266eb7837846aded2ab366e9c772fd2b",
   "pc-extension/popup.js": "ab8b85f94237832acc8e3f7d85648ff4800c75728d6a9188648b24dce61ccbe9",

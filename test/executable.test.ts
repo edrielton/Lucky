@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const launcher = fileURLToPath(new URL("../bin/lucky", import.meta.url));
 
@@ -57,4 +57,20 @@ test("launcher rejeita Node sem validar a versão mínima", () => {
 
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /Node\.js.*22\.18/i);
+});
+
+test("main exportada aceita o caminho do entrypoint usado pelo SEA", () => {
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "lucky-entrypoint-"));
+  const cli = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+  const script = `const { main } = await import(${JSON.stringify(pathToFileURL(cli).href)}); await main(${JSON.stringify(cli)});`;
+  const result = spawnSync(process.execPath, ["--experimental-strip-types", "--no-warnings", "--input-type=module", "-e", script], {
+    cwd: temporary,
+    input: "sair\n",
+    encoding: "utf8",
+    env: launcherEnv(temporary),
+    timeout: 20_000,
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /Lucky 0\.3\.0/);
 });

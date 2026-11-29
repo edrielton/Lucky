@@ -185,8 +185,8 @@ export async function runCorrectionCommand(options: CorrectionCommandOptions): P
   }
 }
 
-async function main() {
-  const releaseRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export async function main(entryPath = fileURLToPath(import.meta.url)) {
+  const releaseRoot = path.resolve(path.dirname(entryPath), "..");
   const integrity = verifyReleaseIntegrity(releaseRoot);
   if (!integrity.ok) {
     console.error(formatIntegrityReport(integrity));
@@ -214,7 +214,7 @@ async function main() {
   });
   const deps = { provider, tools: builtinTools, workspace, home, mode, gate, audit, store };
 
-  const packageInfo = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../package.json"), "utf8")) as { version?: string };
+  const packageInfo = JSON.parse(fs.readFileSync(path.resolve(path.dirname(entryPath), "../package.json"), "utf8")) as { version?: string };
   console.log(`Lucky ${packageInfo.version ?? "versão desconhecida"} — modelo: ${provider.name} · modo: ${mode} · workspace: ${workspace}`);
   console.log("Comandos: status · autoteste · qualidade · analisar · evoluir <objetivo> · autocorrigir · sandbox · inteligencia · tarefas · memória · lembrar <texto> · aprender · capturas · captura <id> · desenvolva <objetivo> · criterio <id> <crit> · execute missão <id> · concluir <id> · sair");
 
@@ -226,13 +226,13 @@ async function main() {
       if (!line) continue;
       if (cmd === "sair") break;
       else if (cmd === "autoteste") {
-        const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+        const projectRoot = path.resolve(path.dirname(entryPath), "..");
         const r = await runSelfTests(projectRoot);
         audit.log("selftest", "core", `${r.ok ? "PASS" : "FAIL"}; exit=${r.exitCode}; durationMs=${r.durationMs}; files=${r.testFiles.length}`);
         console.log(r.report);
         console.log("\n--- saída dos testes ---\n" + (r.output || "(sem saída)"));
       } else if (cmd === "qualidade" || cmd === "qa") {
-        const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+        const projectRoot = path.resolve(path.dirname(entryPath), "..");
         const r = await runQualityGate(projectRoot);
         for (const check of r.checks) audit.log("quality_gate", check.name, `${check.status}: ${check.detail.slice(0, 1000)}`);
         console.log(r.report);
