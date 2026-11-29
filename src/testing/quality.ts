@@ -3,6 +3,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { runSelfTests, type TestRunResult } from "./runner.ts";
+import { formatIntegrityReport, verifyReleaseIntegrity } from "../security/integrity.ts";
 
 export type CheckStatus = "PASSOU" | "FALHOU" | "AVISO" | "PULADO";
 export interface QualityCheck {
@@ -16,6 +17,12 @@ export interface QualityGateResult {
   checks: QualityCheck[];
   selfTests?: TestRunResult;
   report: string;
+}
+export interface QualityGateOptions {
+  releaseHashes?: Readonly<Record<string, string>>;
+  isolation?: "host" | "docker";
+  /** Instalação confiável usada somente para o compilador e os tipos, sem copiar dependências do candidato. */
+  trustedDependenciesRoot?: string;
 }
 
 const MIN_NODE = { major: 22, minor: 18, patch: 0 };
@@ -40,7 +47,15 @@ function cleanEnv(): NodeJS.ProcessEnv {
   return env;
 }
 
-function findTsc(root: string): { command: string; args: string[] } | null {
+function findTsc(root: string, trustedDependenciesRoot?: string): { command: string; args: string[] } | null {
+  if (trustedDependenciesRoot) {
+    const trusted = fs.realpathSync(path.resolve(trustedDependenciesRoot));
+    const compiler = path.join(trusted, "node_modules", "typescript", "bin", "tsc");
+    const types = path.join(trusted, "node_modules", "@types");
+    if (fs.existsSync(compiler) && fs.existsSync(types)) {
+      return { command: process.execPath, args: [compiler, "--noEmit", "--typeRoots", types] };
+    }
+  }
   const local = path.join(root, "node_modules", "typescript", "bin", "tsc");
   if (fs.existsSync(local)) return { command: process.execPath, args: [local, "--noEmit"] };
   const names = process.platform === "win32" ? ["tsc.cmd", "tsc.exe", "tsc"] : ["tsc"];
@@ -98,7 +113,7 @@ function add(checks: QualityCheck[], name: string, status: CheckStatus, detail: 
   checks.push({ name, status, detail, durationMs });
 }
 
-export async function runQualityGate(projectRoot: string): Promise<QualityGateResult> {
+export async function runQualityGate(projectRoot: string, options: QualityGateOptions = {}): Promise<QualityGateResult> {
   const root = fs.realpathSync(path.resolve(projectRoot));
   const pkgPath = path.join(root, "package.json");
   if (!fs.existsSync(pkgPath)) throw new Error(`package.json não encontrado em ${root}`);
@@ -111,16 +126,24 @@ export async function runQualityGate(projectRoot: string): Promise<QualityGateRe
     ? `${process.version} atende ao mínimo 22.18.0.`
     : `${process.version} está abaixo do mínimo 22.18.0; não é possível certificar a versão-alvo.`);
 
+  const integrityStart = performance.now();
+  try {
+    const integrity = verifyReleaseIntegrity(root, options.releaseHashes);
+    add(checks, "Integridade do release", integrity.ok ? "PASSOU" : "FALHOU", formatIntegrityReport(integrity), Math.round(performance.now() - integrityStart));
+  } catch (error) {
+    add(checks, "Integridade do release", "FALHOU", `Erro ao executar a verificação de integridade: ${(error as Error).message}`, Math.round(performance.now() - integrityStart));
+  }
+
   const testStart = performance.now();
   let selfTests: TestRunResult | undefined;
   try {
-    selfTests = await runSelfTests(root);
+    selfTests = await runSelfTests(root, undefined, { isolation: options.isolation });
     add(checks, "Suíte de regressão", selfTests.ok ? "PASSOU" : "FALHOU", selfTests.report, Math.round(performance.now() - testStart));
   } catch (error) {
     add(checks, "Suíte de regressão", "FALHOU", (error as Error).message, Math.round(performance.now() - testStart));
   }
 
-  const tsc = findTsc(root);
+  const tsc = findTsc(root, options.trustedDependenciesRoot);
   if (!tsc) {
     add(checks, "TypeScript", "FALHOU", "Compilador TypeScript não encontrado. Instale as dependências antes de aprovar uma versão.");
   } else {
