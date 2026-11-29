@@ -17,6 +17,36 @@ npm run selftest
 npm start
 ```
 
+No Linux/macOS, o launcher versionado também inicia a CLI a partir de qualquer diretório:
+
+```bash
+./bin/lucky
+```
+
+Ele exige Node.js 22.18 ou superior. Use `NODE_BIN=/caminho/para/node ./bin/lucky` quando o executável do Node não estiver no `PATH`.
+
+### Executável autônomo Linux ARM64
+
+A Release `v0.3.0-supervised.1` publica `lucky-0.3.0-linux-arm64.tar.gz` e seu arquivo `.sha256`. O pacote inclui o runtime Node.js e os arquivos exigidos pela verificação de integridade; não exige Node nem TypeScript instalados. Baixe os dois arquivos da Release e execute:
+
+```bash
+sha256sum -c lucky-0.3.0-linux-arm64.tar.gz.sha256
+tar -xzf lucky-0.3.0-linux-arm64.tar.gz
+./Lucky/dist/lucky
+```
+
+Esse binário é específico para **Linux ARM64**. Windows, macOS e outras arquiteturas devem usar `npm start` ou o launcher com Node instalado. O binário não está assinado; confira o SHA-256 publicado.
+
+Para reconstruir em um host Linux ARM64 com Node.js **22.18.x**:
+
+```bash
+npm install
+npm run build:executable
+npm run smoke:executable
+```
+
+O build usa esbuild, Node SEA e postject, gera o pacote em `dist/` e desativa code cache para produzir o mesmo binário e checksum quando a fonte e o runtime são idênticos. O smoke executa o binário real sem Node/npm no `PATH` e verifica a falha fechada quando Docker está ausente.
+
 O comando `inteligencia` funciona sem modelo e demonstra as capacidades determinísticas implementadas. O modo conversacional geral continua limitado sem provedor; o Lucky não finge compreender qualquer pedido sem essa capacidade. Para usar Ollama local, baixe e inicie um modelo no Ollama e rode:
 
 ```bash
