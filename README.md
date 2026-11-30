@@ -17,6 +17,36 @@ npm run selftest
 npm start
 ```
 
+No Linux/macOS, o launcher versionado também inicia a CLI a partir de qualquer diretório:
+
+```bash
+./bin/lucky
+```
+
+Ele exige Node.js 22.18 ou superior. Use `NODE_BIN=/caminho/para/node ./bin/lucky` quando o executável do Node não estiver no `PATH`.
+
+### Executável autônomo Linux ARM64
+
+A Release `v0.3.0-supervised.1` publica `lucky-0.3.0-linux-arm64.tar.gz` e seu arquivo `.sha256`. O pacote inclui o runtime Node.js, um runtime normal separado para os subprocessos, TypeScript e os arquivos exigidos pela verificação de integridade; não exige Node nem TypeScript instalados. Os comandos `autoteste` e `qualidade` também funcionam no pacote. Baixe os dois arquivos da Release e execute:
+
+```bash
+sha256sum -c lucky-0.3.0-linux-arm64.tar.gz.sha256
+tar -xzf lucky-0.3.0-linux-arm64.tar.gz
+./Lucky/dist/lucky
+```
+
+Esse binário é específico para **Linux ARM64**. Windows, macOS e outras arquiteturas devem usar `npm start` ou o launcher com Node instalado. O binário não está assinado; confira o SHA-256 publicado.
+
+Para reconstruir em um host Linux ARM64 com Node.js **22.18.x**:
+
+```bash
+npm install
+npm run build:executable
+npm run smoke:executable
+```
+
+O build usa esbuild, Node SEA e postject, gera o pacote em `dist/` e desativa code cache para produzir o mesmo binário e checksum quando a fonte e o runtime são idênticos. O smoke executa o binário real sem Node/npm no `PATH` e verifica a falha fechada quando Docker está ausente.
+
 O comando `inteligencia` funciona sem modelo e demonstra as capacidades determinísticas implementadas. O modo conversacional geral continua limitado sem provedor; o Lucky não finge compreender qualquer pedido sem essa capacidade. Para usar Ollama local, baixe e inicie um modelo no Ollama e rode:
 
 ```bash
@@ -38,7 +68,9 @@ Para um servidor local compatível com OpenAI, defina `LUCKY_PROVIDER=openai`, `
 - `status` — estado do agente e integridade da auditoria.
 - `inteligencia` — demonstra raciocínio simbólico, planejamento e avaliação de estratégias sem modelo externo.
 - `qualidade` (ou `qa`) — executa o portão de qualidade e registra cada resultado na auditoria.
-- `autocorrigir` — testa uma cópia temporária e, se encontrar falhas, solicita uma proposta ao modelo configurado; exige confirmação explícita antes de testar o código proposto e revisão humana antes de encerrar. Nunca promove automaticamente alterações ao projeto original.
+- `analisar` — inventaria o projeto e verifica integridade sem alterar arquivos; com modelo configurado, mostra somente achados com caminho e evidência exata, classificados como não confirmados.
+- `evoluir <objetivo>` — exige baseline aprovada, propõe uma melhoria em cópia isolada, executa testes e quality gate em Docker e apresenta o estado acumulado. `EXECUTAR`, `APROVAR` e `PUBLICAR` são decisões separadas; só `PUBLICAR <hash-final>` modifica o original, com backup e rollback.
+- `autocorrigir` — testa uma cópia temporária e, se encontrar falhas, solicita uma proposta ao modelo configurado; exige confirmação explícita antes de testar o código proposto e revisão humana do hash do estado acumulado antes de encerrar. Nunca promove automaticamente alterações ao projeto original.
 - `tarefas` — lista missões.
 - `memória` — lista memórias estruturadas e a quantidade de experiências registradas.
 - `lembrar <texto>` — grava uma memória confirmada pelo usuário.
@@ -94,7 +126,7 @@ Estes componentes são uma base experimental e testável, não inteligência ger
 - O Learning Engine identifica recorrências somente quando há evidências repetidas. Suas conclusões são observações com confiança `observed`; ele não altera código, objetivos, políticas ou permissões.
 - O ciclo de autocorreção exige Docker e a imagem local `node:22.18-alpine`. Os testes experimentais rodam sem rede, com filesystem-base somente leitura, workspace isolado, usuário não-root, capacidades removidas e limites de CPU, RAM, PIDs, tempo e saída. O Lucky não baixa a imagem automaticamente e falha de forma fechada quando o backend não está disponível.
 - `autocorrigir` integra o ciclo supervisionado ao CLI. Quando os testes já passam, nenhuma alteração é proposta. Quando falham, exige um provedor de modelo, mostra os arquivos propostos e exige `EXECUTAR <hash>` vinculado ao SHA-256 da proposta antes de aplicar a proposta na cópia temporária e executar testes. Após aprovação dos testes, exige `APROVAR <hash>` para revisão final; isso não altera o projeto original. O ciclo bloqueia mudanças em testes, kernel de segurança, executor/quality gate, metadados do projeto e arquivos críticos da extensão; também bloqueia criação de arquivos no fluxo automático.
-- `npm run qa` executa o portão de qualidade: requisito mínimo do Node.js, suíte de regressão, verificação de tipos, sintaxe da extensão de PC e validação do Manifest V3. Se uma verificação obrigatória falhar ou o Node estiver abaixo de 22.18, o portão reprova a versão.
+- `npm run qa` executa o portão de qualidade: requisito mínimo do Node.js, integridade do release, suíte de regressão, verificação de tipos, sintaxe da extensão de PC e validação do Manifest V3. Se uma verificação obrigatória falhar ou o Node estiver abaixo de 22.18, o portão reprova a versão. O ciclo de evolução executa a suíte do quality gate em Docker; as análises estáticas continuam no host.
 - O executor informa aprovação/reprovação, código de saída, duração e saída dos testes; não presume sucesso se o processo falhar ou exceder o tempo.
 - **Limite de segurança:** `npm run selftest` e `autoteste` executam a suíte localmente e não são sandbox do sistema operacional. A execução de código experimental pelo fluxo `autocorrigir` é separada e exige o backend Docker; não aprove código não confiável fora desse fluxo isolado.
 

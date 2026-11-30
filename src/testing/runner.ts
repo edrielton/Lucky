@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { buildDockerSandboxArgs, DEFAULT_SANDBOX_LIMITS, requireSandboxCapability } from "../security/sandbox.ts";
+import { nodeRuntimePath } from "./node-runtime.ts";
 
 export interface TestRunResult {
   ok: boolean;
@@ -86,7 +87,7 @@ export async function runSelfTests(
   }
 
   const started = performance.now();
-  const command = isolation === "docker" ? "docker" : process.execPath;
+  const command = isolation === "docker" ? "docker" : nodeRuntimePath();
   const sandboxRunId = randomUUID();
   const args = isolation === "docker"
     ? buildDockerSandboxArgs(root, ["node", "--experimental-strip-types", "--test", "--test-reporter=tap", "--no-warnings", ...testFiles.map((file) => `/workspace/${path.relative(root, file).split(path.sep).join("/")}`)], { ...DEFAULT_SANDBOX_LIMITS, timeoutMs }, undefined, sandboxRunId)

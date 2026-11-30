@@ -4,10 +4,22 @@ import type { ChatMessage, ModelProvider, ModelReply, Tool, ToolCall } from "../
 const toolsSpec = (tools: Tool[]) =>
   tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } }));
 
-async function post(url: string, body: unknown, headers: Record<string, string> = {}): Promise<any> {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
-  if (!res.ok) throw new Error(`Modelo respondeu ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  return res.json();
+async function post(url: string, body: unknown, headers: Record<string, string> = {}, timeoutMs = 60_000): Promise<any> {
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) throw new Error(`Modelo respondeu ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    return await res.json();
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      throw new Error(`Timeout ao chamar o modelo após ${timeoutMs} ms`, { cause: error });
+    }
+    throw error;
+  }
 }
 
 /** Ollama local (http://localhost:11434). */
@@ -41,10 +53,12 @@ export class OpenAICompatProvider implements ModelProvider {
   private base: string;
   private model: string;
   private key?: string;
-  constructor(base: string, model: string, key?: string) {
+  private timeoutMs: number;
+  constructor(base: string, model: string, key?: string, timeoutMs = 60_000) {
     this.base = base.replace(/\/$/, "");
     this.model = model;
     this.key = key;
+    this.timeoutMs = timeoutMs;
     this.name = `openai-compat:${model}`;
   }
   async chat(messages: ChatMessage[], tools: Tool[]): Promise<ModelReply> {
@@ -60,12 +74,20 @@ export class OpenAICompatProvider implements ModelProvider {
       `${this.base}/chat/completions`,
       { model: this.model, messages: msgs, tools: toolsSpec(tools) },
       this.key ? { Authorization: `Bearer ${this.key}` } : {},
+      this.timeoutMs,
     );
     const msg = data.choices?.[0]?.message ?? {};
     const calls: ToolCall[] = (msg.tool_calls ?? []).map((c: any) => {
-      let args: Record<string, unknown> = {};
-      try { args = JSON.parse(c.function.arguments || "{}"); } catch { /* argumentos inválidos → vazio */ }
-      return { id: c.id ?? randomUUID().slice(0, 8), name: c.function.name, args };
+      let args: unknown;
+      try {
+        args = JSON.parse(c.function.arguments === undefined ? "{}" : c.function.arguments);
+      } catch {
+        throw new Error(`Argumentos da ferramenta "${c.function.name}" contêm JSON malformado`);
+      }
+      if (typeof args !== "object" || args === null || Array.isArray(args)) {
+        throw new Error(`Argumentos da ferramenta "${c.function.name}" devem ser um objeto JSON`);
+      }
+      return { id: c.id ?? randomUUID().slice(0, 8), name: c.function.name, args: args as Record<string, unknown> };
     });
     return { content: msg.content ?? "", toolCalls: calls };
   }

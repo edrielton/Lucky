@@ -13,10 +13,14 @@
     "typecheck": "tsc --noEmit",
     "bridge": "node --experimental-strip-types --no-warnings src/bridge/server.ts",
     "qa": "node --experimental-strip-types --no-warnings src/testing/quality-cli.ts",
-    "verify:integrity": "node --experimental-strip-types --no-warnings scripts/verify-integrity.ts"
+    "verify:integrity": "node --experimental-strip-types --no-warnings scripts/verify-integrity.ts",
+    "build:executable": "node --experimental-strip-types --no-warnings scripts/build-executable.ts",
+    "smoke:executable": "node --experimental-strip-types --no-warnings scripts/smoke-executable.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "esbuild": "0.25.0",
+    "postject": "1.0.0-alpha.6",
     "typescript": "^5.8.0"
   }
 }

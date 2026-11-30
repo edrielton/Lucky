@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { collectProjectContext, parseCorrectionProposal, requestCorrectionProposal } from "../src/development/proposal.ts";
+import { collectProjectContext, parseCorrectionProposal, requestCorrectionProposal, requestEvolutionProposal } from "../src/development/proposal.ts";
+import type { ProjectAnalysis } from "../src/development/analysis.ts";
 import type { ModelProvider } from "../src/types.ts";
 
  test("parser aceita proposta JSON estrita e JSON cercado por markdown", () => {
@@ -29,6 +30,43 @@ test("contexto de projeto coleta fontes permitidas sem seguir symlinks ou inclui
   const context = collectProjectContext(root);
   assert.match(context, /FILE src\/main\.ts/);
   assert.doesNotMatch(context, /DO_NOT_INCLUDE|secret/);
+});
+
+test("proposta de evolução usa objetivo, análise e baseline aprovada", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "lucky-evolution-request-"));
+  fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "lucky" }));
+  fs.mkdirSync(path.join(root, "src"));
+  fs.writeFileSync(path.join(root, "src", "main.ts"), "export const target = 1;\n");
+  const analysis: ProjectAnalysis = {
+    root: fs.realpathSync(root),
+    files: ["package.json", "src/main.ts"],
+    context: "\n--- FILE src/main.ts ---\nexport const target = 1;\n",
+    integrity: { ok: true, checked: 1, issues: [] },
+    findings: [{ path: "src/main.ts", evidence: "export const target = 1;", summary: "valor fixo", impact: "baixa flexibilidade", confirmed: false }],
+  };
+  let prompt = "";
+  const provider: ModelProvider = {
+    name: "mock-local",
+    async chat(messages, tools) {
+      assert.equal(tools.length, 0);
+      prompt = messages.map((message) => message.content).join("\n");
+      return { content: JSON.stringify({ summary: "parametrizar valor", changes: [{ path: "src/main.ts", content: "export const target = 2;\n" }] }), toolCalls: [] };
+    },
+  };
+
+  const proposal = await requestEvolutionProposal(provider, {
+    objective: "tornar o valor configurável",
+    analysis,
+    sandboxPath: root,
+    attempt: 1,
+    previousReport: { report: "Resultado: APROVADO", output: "1 test passed", testFiles: ["test/main.test.ts"] },
+  });
+
+  assert.equal(proposal?.summary, "parametrizar valor");
+  assert.match(prompt, /tornar o valor configurável/);
+  assert.match(prompt, /Resultado: APROVADO/);
+  assert.match(prompt, /valor fixo/);
+  assert.match(prompt, /FILE src\/main\.ts/);
 });
 
 test("solicitação ao modelo inclui contexto de código e valida resposta antes de devolvê-la", async () => {

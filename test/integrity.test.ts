@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { formatIntegrityReport, verifyReleaseIntegrity } from "../src/security/integrity.ts";
 
 const hash = (content: string) => createHash("sha256").update(content).digest("hex");
@@ -40,6 +41,13 @@ test("verificador reprova arquivo crítico ausente e manifesto inválido", () =>
   });
   assert.equal(report.ok, false);
   assert.deepEqual(report.issues.map((x) => x.reason), ["missing", "invalid_manifest"]);
+});
+
+test("manifesto oficial corresponde a todos os arquivos protegidos da distribuição", () => {
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const report = verifyReleaseIntegrity(root);
+  assert.equal(report.ok, true, formatIntegrityReport(report));
+  assert.equal(report.checked, 22);
 });
 
 test("verificador não aceita links simbólicos como arquivos críticos", (t) => {

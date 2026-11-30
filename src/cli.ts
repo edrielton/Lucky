@@ -17,7 +17,9 @@ import { verifyCriteria } from "./verify.ts";
 import { runSelfTests } from "./testing/runner.ts";
 import { runQualityGate } from "./testing/quality.ts";
 import { runSupervisedCorrection } from "./development/supervised.ts";
-import { requestCorrectionProposal } from "./development/proposal.ts";
+import { requestCorrectionProposal, requestEvolutionProposal } from "./development/proposal.ts";
+import { analyzeProject } from "./development/analysis.ts";
+import { runSupervisedEvolution } from "./development/evolution.ts";
 import { formatIntegrityReport, verifyReleaseIntegrity } from "./security/integrity.ts";
 import { fileURLToPath } from "node:url";
 
@@ -46,8 +48,145 @@ function parseCriterion(s: string): Criterion | string {
   return "use existe:<arquivo> | contem:<arquivo>::<texto> | cmd:<comando>";
 }
 
-async function main() {
-  const releaseRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export interface AnalysisCommandOptions {
+  projectRoot: string;
+  provider: ModelProvider;
+  audit: Pick<Audit, "log">;
+  output?: (line: string) => void;
+  analyze?: typeof analyzeProject;
+}
+
+export async function runAnalysisCommand(options: AnalysisCommandOptions): Promise<void> {
+  const output = options.output ?? console.log;
+  try {
+    const analysis = await (options.analyze ?? analyzeProject)(options.projectRoot, options.provider instanceof NullProvider ? undefined : options.provider);
+    options.audit.log("project_analysis", "core", `integrity=${analysis.integrity.ok ? "PASS" : "FAIL"}; files=${analysis.files.length}; findings=${analysis.findings.length}`);
+    output(`Análise read-only: ${analysis.files.length} arquivo(s) inventariado(s).`);
+    output(formatIntegrityReport(analysis.integrity));
+    if (!analysis.findings.length) output("Nenhum achado de modelo validado por evidência.");
+    for (const finding of analysis.findings) {
+      output(`\n[não confirmado] ${terminalSafe(finding.path)}\nEvidência: ${terminalSafe(finding.evidence)}\nResumo: ${terminalSafe(finding.summary)}\nImpacto: ${terminalSafe(finding.impact)}`);
+    }
+    output("Achados de modelo são observações não confirmadas até validação separada por testes.");
+  } catch (error) {
+    options.audit.log("project_analysis_error", "core", (error as Error).message);
+    throw error;
+  }
+}
+
+export interface EvolutionCommandOptions {
+  projectRoot: string;
+  objective: string;
+  provider: ModelProvider;
+  audit: Pick<Audit, "log">;
+  question: (prompt: string) => Promise<string>;
+  output?: (line: string) => void;
+  runCycle?: typeof runSupervisedEvolution;
+}
+
+export async function runEvolutionCommand(options: EvolutionCommandOptions): Promise<void> {
+  const output = options.output ?? console.log;
+  try {
+    const result = await (options.runCycle ?? runSupervisedEvolution)({
+      projectRoot: options.projectRoot,
+      objective: options.objective,
+      maxAttempts: 3,
+      onEvent: (event) => options.audit.log("supervised_evolution_event", event.type, JSON.stringify(event)),
+      propose: async (context) => {
+        if (options.provider instanceof NullProvider) {
+          output("Nenhum modelo está configurado para propor evolução. Configure um provedor local compatível e tente novamente.");
+          return null;
+        }
+        return requestEvolutionProposal(options.provider, context);
+      },
+      authorizeExecution: async ({ attempt, summary, changes, sandboxPath, proposalHash }) => {
+        output(`\nPROPOSTA DE EVOLUÇÃO ${attempt}: ${terminalSafe(summary)}\nSandbox: ${sandboxPath}`);
+        for (const change of changes) output(`\n===== ${terminalSafe(change.path)} =====\n${terminalSafe(change.content)}`);
+        output(`Os testes experimentais e a suíte do quality gate usarão Docker. Hash SHA-256: ${proposalHash}`);
+        return (await options.question(`Para executar exatamente esta proposta, digite EXECUTAR ${proposalHash.slice(0, 12)}: `)).trim() === `EXECUTAR ${proposalHash.slice(0, 12)}`;
+      },
+      approveReview: async ({ summary, sandboxPath, baselinePath, testReport, quality, attempts, changes, finalHash }) => {
+        output(`\nCandidato validado após ${attempts} tentativa(s): ${terminalSafe(summary)}\n${testReport.report}\n${quality.report}`);
+        for (const change of changes) {
+          const parts = change.path.split("/");
+          const before = fs.readFileSync(path.join(baselinePath, ...parts), "utf8");
+          const after = fs.readFileSync(path.join(sandboxPath, ...parts), "utf8");
+          output(`\n===== ${terminalSafe(change.path)}: ANTES =====\n${terminalSafe(before)}\n===== DEPOIS =====\n${terminalSafe(after)}`);
+        }
+        output(`Hash SHA-256 do estado acumulado: ${finalHash}\nCópia: ${sandboxPath}\nAprovar ainda não publica nem altera o original.`);
+        return (await options.question(`Para aprovar exatamente este estado, digite APROVAR ${finalHash.slice(0, 12)}: `)).trim() === `APROVAR ${finalHash.slice(0, 12)}`;
+      },
+      authorizePublication: async ({ changes, finalHash }) => {
+        output(`\nPUBLICAÇÃO LOCAL: ${changes.length} arquivo(s) serão modificados no original, com backup e rollback.\nHash: ${finalHash}\nNenhum commit, push ou envio remoto será executado.`);
+        return (await options.question(`Para publicar exatamente este estado, digite PUBLICAR ${finalHash.slice(0, 12)}: `)).trim() === `PUBLICAR ${finalHash.slice(0, 12)}`;
+      },
+    });
+    options.audit.log("supervised_evolution", "core", `${result.status}; attempts=${result.attempts}; finalHash=${result.finalHash ?? "none"}; sandbox=${result.sandboxPath}`);
+    output(`\nEstado: ${result.status}\n${result.report}\nBaseline: ${result.baselinePath}\nSandbox: ${result.sandboxPath}`);
+  } catch (error) {
+    options.audit.log("supervised_evolution_error", "core", (error as Error).message);
+    throw error;
+  }
+}
+
+export interface CorrectionCommandOptions {
+  projectRoot: string;
+  provider: ModelProvider;
+  audit: Pick<Audit, "log">;
+  question: (prompt: string) => Promise<string>;
+  output?: (line: string) => void;
+  runCycle?: typeof runSupervisedCorrection;
+}
+
+export async function runCorrectionCommand(options: CorrectionCommandOptions): Promise<void> {
+  const output = options.output ?? console.log;
+  try {
+    output("Autocorreção supervisionada: o Lucky criará uma cópia temporária e executará testes em contêiner Docker isolado.");
+    output("O contêiner não terá rede, terá filesystem-base somente leitura e cotas de CPU, RAM e processos. Sem Docker/imagem local, a execução será recusada.");
+    output("Se houver falhas, o modelo poderá propor um patch. Nenhuma alteração será copiada ao projeto original ou publicada.");
+    const result = await (options.runCycle ?? runSupervisedCorrection)({
+      projectRoot: options.projectRoot,
+      maxAttempts: 3,
+      onEvent: (event) => options.audit.log("supervised_correction_event", event.type, JSON.stringify(event)),
+      propose: async (context) => {
+        if (options.provider instanceof NullProvider) {
+          output("Nenhum modelo está configurado. Para gerar propostas sem API remota, configure um modelo local compatível (por exemplo, Ollama ou LM Studio) e tente novamente.");
+          return null;
+        }
+        return requestCorrectionProposal(options.provider, context);
+      },
+      authorizeExecution: async ({ attempt, summary, changes, sandboxPath, proposalHash }) => {
+        output(`\nPROPOSTA ${attempt}: ${terminalSafe(summary)}`);
+        output(`Sandbox: ${sandboxPath}`);
+        output(`Arquivos propostos: ${changes.length}`);
+        for (const change of changes) {
+          output(`\n===== ${terminalSafe(change.path)} =====\n${terminalSafe(change.content)}`);
+        }
+        output("\nISOLAMENTO: os testes serão executados no contêiner Docker sem rede, com filesystem-base somente leitura e cotas de recursos.");
+        output(`Hash SHA-256 da proposta: ${proposalHash}`);
+        return (await options.question(`Para autorizar exatamente esta proposta, digite EXECUTAR ${proposalHash.slice(0, 12)}: `)).trim() === `EXECUTAR ${proposalHash.slice(0, 12)}`;
+      },
+      approveReview: async ({ summary, sandboxPath, testReport, attempts, changes, finalHash }) => {
+        output(`\nCorreção validada após ${attempts} tentativa(s): ${terminalSafe(summary)}`);
+        output(testReport.report);
+        output(`Cópia para revisão manual: ${sandboxPath}`);
+        output(`Estado acumulado: ${changes.length} arquivo(s) modificados. Hash SHA-256: ${finalHash}`);
+        output("Esta aprovação não promove arquivos nem altera o projeto original.");
+        return (await options.question(`Para aprovar esta versão exata para revisão manual, digite APROVAR ${finalHash.slice(0, 12)}: `)).trim() === `APROVAR ${finalHash.slice(0, 12)}`;
+      },
+    });
+    options.audit.log("supervised_correction", "core", `${result.status}; attempts=${result.attempts}; tests=${result.tests.ok ? "PASS" : "FAIL"}; proposalHash=${result.proposalHash ?? "none"}; sandbox=${result.sandboxPath}`);
+    output(`\nEstado: ${result.status}\n${result.report}\nSandbox preservada para inspeção: ${result.sandboxPath}`);
+    output("\n--- relatório dos testes ---\n" + result.tests.report);
+    if (result.tests.output) output("\n--- saída dos testes ---\n" + result.tests.output);
+  } catch (error) {
+    options.audit.log("supervised_correction_error", "core", (error as Error).message);
+    throw error;
+  }
+}
+
+export async function main(entryPath = fileURLToPath(import.meta.url)) {
+  const releaseRoot = path.resolve(path.dirname(entryPath), "..");
   const integrity = verifyReleaseIntegrity(releaseRoot);
   if (!integrity.ok) {
     console.error(formatIntegrityReport(integrity));
@@ -75,9 +214,9 @@ async function main() {
   });
   const deps = { provider, tools: builtinTools, workspace, home, mode, gate, audit, store };
 
-  const packageInfo = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../package.json"), "utf8")) as { version?: string };
+  const packageInfo = JSON.parse(fs.readFileSync(path.resolve(path.dirname(entryPath), "../package.json"), "utf8")) as { version?: string };
   console.log(`Lucky ${packageInfo.version ?? "versão desconhecida"} — modelo: ${provider.name} · modo: ${mode} · workspace: ${workspace}`);
-  console.log("Comandos: status · autoteste · qualidade · autocorrigir · sandbox · inteligencia · tarefas · memória · lembrar <texto> · aprender · capturas · captura <id> · desenvolva <objetivo> · criterio <id> <crit> · execute missão <id> · concluir <id> · sair");
+  console.log("Comandos: status · autoteste · qualidade · analisar · evoluir <objetivo> · autocorrigir · sandbox · inteligencia · tarefas · memória · lembrar <texto> · aprender · capturas · captura <id> · desenvolva <objetivo> · criterio <id> <crit> · execute missão <id> · concluir <id> · sair");
 
   for (;;) {
     const line = (await rl.question("\nlucky> ")).trim().replace(/^lucky,?\s*/i, "");
@@ -87,56 +226,24 @@ async function main() {
       if (!line) continue;
       if (cmd === "sair") break;
       else if (cmd === "autoteste") {
-        const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+        const projectRoot = path.resolve(path.dirname(entryPath), "..");
         const r = await runSelfTests(projectRoot);
         audit.log("selftest", "core", `${r.ok ? "PASS" : "FAIL"}; exit=${r.exitCode}; durationMs=${r.durationMs}; files=${r.testFiles.length}`);
         console.log(r.report);
         console.log("\n--- saída dos testes ---\n" + (r.output || "(sem saída)"));
       } else if (cmd === "qualidade" || cmd === "qa") {
-        const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+        const projectRoot = path.resolve(path.dirname(entryPath), "..");
         const r = await runQualityGate(projectRoot);
         for (const check of r.checks) audit.log("quality_gate", check.name, `${check.status}: ${check.detail.slice(0, 1000)}`);
         console.log(r.report);
         if (!r.ok) console.log("\nPortão reprovado: corrija as falhas antes de considerar a versão validada.");
+      } else if (cmd === "analisar") {
+        await runAnalysisCommand({ projectRoot: releaseRoot, provider, audit });
+      } else if (cmd === "evoluir") {
+        if (!arg) { console.log("Use evoluir <objetivo>."); continue; }
+        await runEvolutionCommand({ projectRoot: releaseRoot, objective: arg, provider, audit, question: (prompt) => rl.question(prompt) });
       } else if (cmd === "autocorrigir") {
-        const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-        console.log("Autocorreção supervisionada: o Lucky criará uma cópia temporária e executará testes em contêiner Docker isolado.");
-        console.log("O contêiner não terá rede, terá filesystem-base somente leitura e cotas de CPU, RAM e processos. Sem Docker/imagem local, a execução será recusada.");
-        console.log("Se houver falhas, o modelo poderá propor um patch. Nenhuma alteração será copiada ao projeto original ou publicada.");
-        const r = await runSupervisedCorrection({
-          projectRoot,
-          maxAttempts: 3,
-          propose: async (context) => {
-            if (provider instanceof NullProvider) {
-              console.log("Nenhum modelo está configurado. Para gerar propostas sem API remota, configure um modelo local compatível (por exemplo, Ollama ou LM Studio) e tente novamente.");
-              return null;
-            }
-            return requestCorrectionProposal(provider, context);
-          },
-          authorizeExecution: async ({ attempt, summary, changes, sandboxPath, proposalHash }) => {
-            console.log(`\nPROPOSTA ${attempt}: ${terminalSafe(summary)}`);
-            console.log(`Sandbox: ${sandboxPath}`);
-            console.log(`Arquivos propostos: ${changes.length}`);
-            for (const change of changes) {
-              console.log(`\n===== ${terminalSafe(change.path)} =====\n${terminalSafe(change.content)}`);
-            }
-            console.log("\nISOLAMENTO: os testes serão executados no contêiner Docker sem rede, com filesystem-base somente leitura e cotas de recursos.");
-            console.log(`Hash SHA-256 da proposta: ${proposalHash}`);
-            return (await rl.question(`Para autorizar exatamente esta proposta, digite EXECUTAR ${proposalHash.slice(0, 12)}: `)).trim() === `EXECUTAR ${proposalHash.slice(0, 12)}`;
-          },
-          approveReview: async ({ summary, sandboxPath, testReport, attempts, proposalHash }) => {
-            console.log(`\nCorreção validada após ${attempts} tentativa(s): ${summary}`);
-            console.log(testReport.report);
-            console.log(`Cópia para revisão manual: ${sandboxPath}`);
-            console.log(`Hash SHA-256 revisado: ${proposalHash}`);
-            console.log("Esta aprovação não promove arquivos nem altera o projeto original.");
-            return (await rl.question(`Para aprovar esta versão exata para revisão manual, digite APROVAR ${proposalHash.slice(0, 12)}: `)).trim() === `APROVAR ${proposalHash.slice(0, 12)}`;
-          },
-        });
-        audit.log("supervised_correction", "core", `${r.status}; attempts=${r.attempts}; tests=${r.tests.ok ? "PASS" : "FAIL"}; proposalHash=${r.proposalHash ?? "none"}; sandbox=${r.sandboxPath}`);
-        console.log(`\nEstado: ${r.status}\n${r.report}\nSandbox preservada para inspeção: ${r.sandboxPath}`);
-        console.log("\n--- relatório dos testes ---\n" + r.tests.report);
-        if (r.tests.output) console.log("\n--- saída dos testes ---\n" + r.tests.output);
+        await runCorrectionCommand({ projectRoot: releaseRoot, provider, audit, question: (prompt) => rl.question(prompt) });
       } else if (cmd === "inteligencia" || cmd === "inteligência") {
         const reasoning = reason(
           [{ subject: "Lucky", predicate: "possui", object: "memória estruturada", source: "demonstração interna", confidence: 1 }],
@@ -235,4 +342,6 @@ async function main() {
   rl.close();
 }
 
-main().catch((e) => { console.error(e.message); process.exit(1); });
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => { console.error(e.message); process.exit(1); });
+}
