@@ -19,7 +19,7 @@ export const RELEASE_HASHES: Readonly<Record<string, string>> = Object.freeze({
   "src/security/sandbox.ts": "14991cf18fac64402377c1c86a6095c8d01af973ce774bfbb96ccc0286ae30b3",
   "src/memory/learning.ts": "b25eeb14812f4c6eabaaa8e82b0ebeec9a80b209aaf7565bc7a0edc28c62b928",
   "src/store.ts": "fc6d8bfb255950f6ed562a56fe5483fa23c396487a1fd6745207158e1901a34a",
-  "src/testing/runner.ts": "28f8b0020d9acdee9c666d493ead2b99f605a5512cc326789cf519c0e1163cb7",
+  "src/testing/runner.ts": "3047f6d5328b3cd9fdea842d056831ee96f9872ef7a64190632ed349475165fb",
   "test/learning-sandbox.test.ts": "42c7536a2d2c0d87be2bf1a5b4ebb84bbd895f2bf9dc658fc7aacde6c31a3a54",
   "test/supervised.test.ts": "0a9350acc782a583f910bc6a8a8674f909451b59c4f6c8e9143f45dae94379f8",
   "src/intelligence/reasoning.ts": "f3ad838b92e781ed9de797895e4872a4d56aa9233943be5d3bcfcf75e53d1ba3",

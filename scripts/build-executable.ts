@@ -47,8 +47,15 @@ run(process.execPath, [
   "--sentinel-fuse",
   "NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2",
 ]);
+const runtime = path.join(releaseRoot, "dist", "node");
+fs.copyFileSync(process.execPath, runtime);
+fs.chmodSync(runtime, 0o755);
 
-for (const file of ["package.json", "package-lock.json", "README.md"]) {
+for (const dependency of ["typescript", "@types", "undici-types"]) {
+  fs.cpSync(path.join(root, "node_modules", dependency), path.join(releaseRoot, "node_modules", dependency), { recursive: true });
+}
+
+for (const file of ["package.json", "package-lock.json", "tsconfig.json", "README.md"]) {
   fs.copyFileSync(path.join(root, file), path.join(releaseRoot, file));
 }
 for (const directory of ["src", "test", "pc-extension", "bin"]) {

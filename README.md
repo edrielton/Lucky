@@ -27,7 +27,7 @@ Ele exige Node.js 22.18 ou superior. Use `NODE_BIN=/caminho/para/node ./bin/luck
 
 ### Executável autônomo Linux ARM64
 
-A Release `v0.3.0-supervised.1` publica `lucky-0.3.0-linux-arm64.tar.gz` e seu arquivo `.sha256`. O pacote inclui o runtime Node.js e os arquivos exigidos pela verificação de integridade; não exige Node nem TypeScript instalados. Baixe os dois arquivos da Release e execute:
+A Release `v0.3.0-supervised.1` publica `lucky-0.3.0-linux-arm64.tar.gz` e seu arquivo `.sha256`. O pacote inclui o runtime Node.js, um runtime normal separado para os subprocessos, TypeScript e os arquivos exigidos pela verificação de integridade; não exige Node nem TypeScript instalados. Os comandos `autoteste` e `qualidade` também funcionam no pacote. Baixe os dois arquivos da Release e execute:
 
 ```bash
 sha256sum -c lucky-0.3.0-linux-arm64.tar.gz.sha256

@@ -3,6 +3,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { runSelfTests, type TestRunResult } from "./runner.ts";
+import { nodeRuntimePath } from "./node-runtime.ts";
 import { formatIntegrityReport, verifyReleaseIntegrity } from "../security/integrity.ts";
 
 export type CheckStatus = "PASSOU" | "FALHOU" | "AVISO" | "PULADO";
@@ -53,11 +54,11 @@ function findTsc(root: string, trustedDependenciesRoot?: string): { command: str
     const compiler = path.join(trusted, "node_modules", "typescript", "bin", "tsc");
     const types = path.join(trusted, "node_modules", "@types");
     if (fs.existsSync(compiler) && fs.existsSync(types)) {
-      return { command: process.execPath, args: [compiler, "--noEmit", "--typeRoots", types] };
+      return { command: nodeRuntimePath(), args: [compiler, "--noEmit", "--typeRoots", types] };
     }
   }
   const local = path.join(root, "node_modules", "typescript", "bin", "tsc");
-  if (fs.existsSync(local)) return { command: process.execPath, args: [local, "--noEmit"] };
+  if (fs.existsSync(local)) return { command: nodeRuntimePath(), args: [local, "--noEmit"] };
   const names = process.platform === "win32" ? ["tsc.cmd", "tsc.exe", "tsc"] : ["tsc"];
   for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
     if (!dir) continue;
@@ -153,7 +154,7 @@ export async function runQualityGate(projectRoot: string, options: QualityGateOp
 
   const popup = path.join(root, "pc-extension", "popup.js");
   if (fs.existsSync(popup)) {
-    const r = await runCommand(process.execPath, ["--check", popup], root, 15_000);
+    const r = await runCommand(nodeRuntimePath(), ["--check", popup], root, 15_000);
     add(checks, "Sintaxe da extensão PC", r.code === 0 && !r.timedOut ? "PASSOU" : "FALHOU", r.output.trim() || `Código de saída: ${r.code}`, r.durationMs);
   } else {
     add(checks, "Sintaxe da extensão PC", "PULADO", "pc-extension/popup.js não encontrado.");

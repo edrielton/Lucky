@@ -25,7 +25,7 @@ const child = spawn(executable, [], {
   },
   stdio: ["pipe", "pipe", "pipe"],
 });
-const commands = ["analisar", "evoluir validar pacote", "autocorrigir", "sair"];
+const commands = ["analisar", "autoteste", "qualidade", "evoluir validar pacote", "autocorrigir", "sair"];
 let index = 0;
 let pending = "";
 let output = "";
@@ -40,7 +40,7 @@ const onData = (data: Buffer) => {
 };
 child.stdout.on("data", onData);
 child.stderr.on("data", onData);
-const timer = setTimeout(() => child.kill("SIGKILL"), 90_000);
+const timer = setTimeout(() => child.kill("SIGKILL"), 300_000);
 const exitCode = await new Promise<number | null>((resolve, reject) => {
   child.once("error", reject);
   child.once("exit", resolve);
@@ -53,7 +53,10 @@ assert.equal(exitCode, 0, "O binário autônomo não encerrou corretamente.");
 assert.match(output, /Integridade do release: OK/);
 assert.match(output, /Lucky 0\.3\.0/);
 assert.match(output, /Análise read-only: \d+ arquivo/);
+assert.match(output, /Resultado: APROVADO/, "autoteste deve executar a suíte com o runtime Node do pacote.");
+assert.match(output, /Testes executados: 95/, "O smoke deve confirmar os 95 testes, não uma segunda inicialização da CLI.");
+assert.match(output, /PORTÃO DE QUALIDADE: APROVADO/, "qualidade deve funcionar no pacote autônomo.");
 assert.doesNotMatch(output, /ExperimentalWarning/, "O executável deve ter a mesma saída sem warnings da CLI normal.");
 assert.ok((output.match(/Sandbox de sistema operacional indisponível/g) ?? []).length >= 2, "Evoluir/autocorrigir devem falhar fechado sem Docker.");
 assert.equal(index, commands.length, "Nem todos os comandos foram enviados ao binário.");
-console.log("Smoke do executável autônomo: APROVADO (sem Node/npm no PATH e sem Docker).");
+console.log("Smoke do executável autônomo: APROVADO (sem Node/npm externo no PATH inicial e sem Docker).");
