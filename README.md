@@ -88,6 +88,30 @@ Para um servidor local compatível com OpenAI, defina `LUCKY_PROVIDER=openai`, `
 
 A missão só é marcada `COMPLETED` quando todos os critérios verificáveis definidos pelo usuário passam. Missões sem critérios automáticos ficam aguardando revisão humana.
 
+## Kaggle Research Provider (opcional)
+
+A integração usa a CLI oficial Kaggle e foi verificada com a versão 2.2.5. Exige Node 22.18 ou superior, Python 3.11 ou superior e o executável `kaggle` no `PATH`. Esses runtimes Python/Kaggle são dependências externas opcionais e não estão embutidos no executável autônomo do Lucky.
+
+Pesquisas públicas podem funcionar sem conta:
+
+- `kaggle datasets <termo>` — pesquisa datasets.
+- `kaggle modelos <termo>` — pesquisa modelos.
+- `kaggle notebooks <termo>` — pesquisa notebooks públicos, sem executá-los.
+- `kaggle autenticacao` — verifica uma credencial já configurada sem imprimir segredos.
+- `kaggle baixar <owner/dataset> <arquivo>` — baixa um único arquivo para quarentena, sem extrair ou executar.
+- `experimento criar <artifactId> <actual> <baseline> <candidate> <delta> [predecessorId]` — cria uma especificação imutável de comparação CSV.
+- `experimento avaliar <experimentId>` — calcula acurácia baseline/candidato e o delta no mesmo conjunto de linhas.
+- `kaggle relatorio <sourceId>` — gera relatório JSON/Markdown hasheado a partir de uma pesquisa, artefato, experimento ou avaliação.
+- `evoluir --pesquisa <reportId> <objetivo>` — anexa evidência externa não confiável ao fluxo supervisionado existente.
+
+Autenticação é configurada diretamente na CLI oficial, por exemplo com `kaggle auth login`; o Lucky não solicita nem armazena tokens e não chama comandos que imprimam credenciais. Arquivos de credenciais com permissões abertas ou links simbólicos são recusados em POSIX. No Windows, a proteção da conta/perfil e da CLI oficial é necessária; modos POSIX não substituem ACLs e a validação real em Windows permanece pendente.
+
+Dados, artefatos e relatórios ficam em `LUCKY_HOME/research`, fora do workspace. Downloads têm limite de 25 MiB, não usam `--unzip`, rejeitam links e arquivos inesperados e recebem SHA-256. ZIPs, notebooks, executáveis e modelos permanecem opacos e inelegíveis ao avaliador. CSVs têm limites de 2 MiB e 100 mil linhas; colunas vazias ou ambíguas são rejeitadas. A avaliação mede predições já existentes: **não treina modelos, não instala dependências e não executa código externo**.
+
+Relatórios de descoberta, falha ou reprovação não são apresentados como melhoria comprovada. Mesmo um experimento aprovado não autoriza alteração de código: `EXECUTAR`, testes, quality gate, `APROVAR` e `PUBLICAR` continuam obrigatórios e separados.
+
+A integração foi implementada para o núcleo Node em Linux/Windows. Somente Linux ARM64 foi validado no host desta entrega. **Android não é suportado**: não há aplicativo/adaptador Android nem runtime Node/Python/Kaggle integrado para essa plataforma.
+
 ## Extensão para PC (Chrome/Edge)
 
 1. Inicie a ponte local em outro terminal com `npm run bridge`.

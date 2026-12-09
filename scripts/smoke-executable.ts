@@ -54,7 +54,7 @@ assert.match(output, /Integridade do release: OK/);
 assert.match(output, /Lucky 0\.3\.0/);
 assert.match(output, /Análise read-only: \d+ arquivo/);
 assert.match(output, /Resultado: APROVADO/, "autoteste deve executar a suíte com o runtime Node do pacote.");
-assert.match(output, /Testes executados: 95/, "O smoke deve confirmar os 95 testes, não uma segunda inicialização da CLI.");
+assert.match(output, /Testes executados: 147/, "O smoke deve confirmar os 147 testes, não uma segunda inicialização da CLI.");
 assert.match(output, /PORTÃO DE QUALIDADE: APROVADO/, "qualidade deve funcionar no pacote autônomo.");
 assert.doesNotMatch(output, /ExperimentalWarning/, "O executável deve ter a mesma saída sem warnings da CLI normal.");
 assert.ok((output.match(/Sandbox de sistema operacional indisponível/g) ?? []).length >= 2, "Evoluir/autocorrigir devem falhar fechado sem Docker.");

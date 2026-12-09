@@ -129,9 +129,13 @@ test("hash da proposta muda quando muda qualquer conteúdo revisado", () => {
 });
 
 test("autocorreção bloqueia alteração do kernel e criação de arquivos de teste", async () => {
-  for (const target of ["src/kernel/policy.ts", "src/security/sandbox.ts", "src/memory/learning.ts", "test/evil.test.ts", "test/new.test.ts", "package.json"]) {
+  for (const target of ["src/kernel/policy.ts", "src/security/sandbox.ts", "src/memory/learning.ts", "src/research/kaggle/client.ts", "test/evil.test.ts", "test/new.test.ts", "package.json"]) {
     const root = fixture();
     const original = fs.readFileSync(path.join(root, "package.json"), "utf8");
+    if (target !== "package.json") {
+      fs.mkdirSync(path.dirname(path.join(root, target)), { recursive: true });
+      fs.writeFileSync(path.join(root, target), "original\n");
+    }
     const result = await runSupervisedCorrection({
       projectRoot: root,
       ...testSandbox,

@@ -51,7 +51,7 @@ function findTestFiles(root: string): string[] {
 function safeTestEnvironment(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(process.env)) {
-    if (value !== undefined && !SENSITIVE_ENV.test(key) && key !== "NODE_TEST_CONTEXT") env[key] = value;
+    if (value !== undefined && !SENSITIVE_ENV.test(key) && key !== "NODE_TEST_CONTEXT" && key !== "KAGGLE_KEY" && key !== "KAGGLE_USERNAME") env[key] = value;
   }
   // Keep the child non-interactive; do not pass agent/provider credentials.
   env.CI = "1";

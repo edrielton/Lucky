@@ -104,7 +104,7 @@ function safeTarget(root: string, relativePath: string): string {
   if (parts.some((part) => EXCLUDED.has(part.toLowerCase()) || isSecretEnvFile(part)) || normalized === ".") {
     throw new Error(`Caminho de alteração bloqueado: ${relativePath}`);
   }
-  if (PROTECTED_EXACT.has(portable) || portable.startsWith("test/") || portable.startsWith("tests/") || portable.startsWith("src/kernel/") || portable.startsWith("src/testing/") || portable.startsWith("src/security/") || portable.startsWith("src/memory/")) {
+  if (PROTECTED_EXACT.has(portable) || portable.startsWith("test/") || portable.startsWith("tests/") || portable.startsWith("src/kernel/") || portable.startsWith("src/testing/") || portable.startsWith("src/security/") || portable.startsWith("src/memory/") || portable.startsWith("src/research/kaggle/")) {
     throw new Error(`Arquivo protegido: ${relativePath}. O ciclo automático não pode alterar testes, políticas de segurança, quality gate ou metadados do projeto.`);
   }
   const target = path.resolve(root, normalized);
