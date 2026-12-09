@@ -45,13 +45,17 @@ test("executor autónomo recusa raiz que não seja Lucky e ausência de testes",
 
 test("executor autónomo não repassa variáveis com nomes de segredo", async () => {
   const root = fixture();
-  fs.writeFileSync(path.join(root, "test", "env.test.js"), `import { test } from 'node:test'; import assert from 'node:assert/strict'; test('secret filtered', () => assert.equal(process.env.LUCKY_TEST_SECRET, undefined));`);
+  fs.writeFileSync(path.join(root, "test", "env.test.js"), `import { test } from 'node:test'; import assert from 'node:assert/strict'; test('secret filtered', () => { assert.equal(process.env.LUCKY_TEST_SECRET, undefined); assert.equal(process.env.KAGGLE_KEY, undefined); assert.equal(process.env.KAGGLE_USERNAME, undefined); });`);
   process.env.LUCKY_TEST_SECRET = "must-not-leak";
+  process.env.KAGGLE_KEY = "must-not-leak";
+  process.env.KAGGLE_USERNAME = "must-not-leak";
   try {
     const r = await runSelfTests(root);
     assert.equal(r.ok, true, r.output);
   } finally {
     delete process.env.LUCKY_TEST_SECRET;
+    delete process.env.KAGGLE_KEY;
+    delete process.env.KAGGLE_USERNAME;
   }
 });
 

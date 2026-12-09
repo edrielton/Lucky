@@ -22,6 +22,8 @@ import { analyzeProject } from "./development/analysis.ts";
 import { runSupervisedEvolution } from "./development/evolution.ts";
 import { formatIntegrityReport, verifyReleaseIntegrity } from "./security/integrity.ts";
 import { fileURLToPath } from "node:url";
+import { KaggleResearchProvider } from "./research/kaggle/provider.ts";
+import type { ExperimentSpecInput } from "./research/kaggle/experiments.ts";
 
 function makeProvider(): ModelProvider {
   const kind = process.env.LUCKY_PROVIDER ?? "none";
@@ -36,6 +38,27 @@ function terminalSafe(value: string): string {
   return value.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, (character) =>
     `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
+}
+
+export function tokenizeCommandLine(input: string): string[] {
+  const tokens: string[] = [];
+  let current = "";
+  let quote: '"' | "'" | null = null;
+  let started = false;
+  for (const character of input.trim()) {
+    if (quote) {
+      if (character === quote) quote = null;
+      else current += character;
+      continue;
+    }
+    if (character === '"' || character === "'") { quote = character; started = true; }
+    else if (/\s/.test(character)) {
+      if (started) { tokens.push(current); current = ""; started = false; }
+    } else { current += character; started = true; }
+  }
+  if (quote) throw new Error("Aspas não terminadas no comando.");
+  if (started) tokens.push(current);
+  return tokens;
 }
 
 function parseCriterion(s: string): Criterion | string {
@@ -74,6 +97,54 @@ export async function runAnalysisCommand(options: AnalysisCommandOptions): Promi
   }
 }
 
+export interface ResearchCommandOptions {
+  provider: KaggleResearchProvider;
+  output?: (line: string) => void;
+}
+
+function emitResearch(options: ResearchCommandOptions, value: unknown): void {
+  (options.output ?? console.log)(terminalSafe(JSON.stringify(value, null, 2)));
+}
+
+export async function runKaggleCommand(args: string[], options: ResearchCommandOptions): Promise<unknown> {
+  const [action, ...rest] = args;
+  let result: unknown;
+  if ((action === "datasets" || action === "modelos" || action === "notebooks") && rest.length) {
+    const query = rest.join(" ");
+    result = action === "datasets" ? await options.provider.searchDatasets(query) : action === "modelos" ? await options.provider.searchModels(query) : await options.provider.searchNotebooks(query);
+  } else if (action === "autenticacao" && rest.length === 0) {
+    result = await options.provider.checkAuthentication();
+  } else if (action === "baixar" && rest.length === 2) {
+    result = await options.provider.downloadDataset(rest[0], rest[1]);
+  } else if (action === "relatorio" && rest.length === 1) {
+    result = await options.provider.generateReport(rest[0]);
+  } else throw new Error("Comando Kaggle não suportado. Use datasets, modelos, notebooks, autenticacao, baixar ou relatorio.");
+  emitResearch(options, result);
+  return result;
+}
+
+export async function runExperimentCommand(args: string[], options: ResearchCommandOptions): Promise<unknown> {
+  const [action, ...rest] = args;
+  let result: unknown;
+  if (action === "criar" && (rest.length === 5 || rest.length === 6)) {
+    const artifact = options.provider.getArtifact(rest[0]);
+    const spec: ExperimentSpecInput = {
+      artifactId: artifact.id,
+      artifactSha256: artifact.sha256,
+      actualColumn: rest[1],
+      baselineColumn: rest[2],
+      candidateColumn: rest[3],
+      minimumDelta: Number(rest[4]),
+      ...(rest[5] ? { predecessorId: rest[5] } : {}),
+    };
+    result = await options.provider.createExperiment(spec);
+  } else if (action === "avaliar" && rest.length === 1) {
+    result = await options.provider.evaluateExperiment(rest[0]);
+  } else throw new Error("Use experimento criar <artifactId> <actual> <baseline> <candidate> <delta> [predecessor] ou experimento avaliar <id>.");
+  emitResearch(options, result);
+  return result;
+}
+
 export interface EvolutionCommandOptions {
   projectRoot: string;
   objective: string;
@@ -82,11 +153,19 @@ export interface EvolutionCommandOptions {
   question: (prompt: string) => Promise<string>;
   output?: (line: string) => void;
   runCycle?: typeof runSupervisedEvolution;
+  researchEvidence?: { id: string; sha256: string; content: string };
 }
 
 export async function runEvolutionCommand(options: EvolutionCommandOptions): Promise<void> {
   const output = options.output ?? console.log;
   try {
+    if (options.researchEvidence) {
+      const evidence = options.researchEvidence;
+      if (!/^[0-9a-f-]{36}$/i.test(evidence.id) || !/^[0-9a-f]{64}$/i.test(evidence.sha256) || typeof evidence.content !== "string" || Buffer.byteLength(evidence.content, "utf8") > 64 * 1024) {
+        throw new Error("Evidência de pesquisa inválida ou acima do limite.");
+      }
+      options.audit.log("kaggle_evolution_evidence", "research", `id=${evidence.id}; sha256=${evidence.sha256}`);
+    }
     const result = await (options.runCycle ?? runSupervisedEvolution)({
       projectRoot: options.projectRoot,
       objective: options.objective,
@@ -97,7 +176,7 @@ export async function runEvolutionCommand(options: EvolutionCommandOptions): Pro
           output("Nenhum modelo está configurado para propor evolução. Configure um provedor local compatível e tente novamente.");
           return null;
         }
-        return requestEvolutionProposal(options.provider, context);
+        return requestEvolutionProposal(options.provider, { ...context, researchEvidence: options.researchEvidence });
       },
       authorizeExecution: async ({ attempt, summary, changes, sandboxPath, proposalHash }) => {
         output(`\nPROPOSTA DE EVOLUÇÃO ${attempt}: ${terminalSafe(summary)}\nSandbox: ${sandboxPath}`);
@@ -205,6 +284,7 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
   const db = openDb(home);
   const audit = new Audit(db);
   const store = new Store(db);
+  const research = new KaggleResearchProvider({ home, audit });
   const learning = new LearningEngine(store);
   const provider = makeProvider();
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -216,11 +296,11 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
 
   const packageInfo = JSON.parse(fs.readFileSync(path.resolve(path.dirname(entryPath), "../package.json"), "utf8")) as { version?: string };
   console.log(`Lucky ${packageInfo.version ?? "versão desconhecida"} — modelo: ${provider.name} · modo: ${mode} · workspace: ${workspace}`);
-  console.log("Comandos: status · autoteste · qualidade · analisar · evoluir <objetivo> · autocorrigir · sandbox · inteligencia · tarefas · memória · lembrar <texto> · aprender · capturas · captura <id> · desenvolva <objetivo> · criterio <id> <crit> · execute missão <id> · concluir <id> · sair");
+  console.log("Comandos: status · autoteste · qualidade · analisar · evoluir <objetivo> · evoluir --pesquisa <id> <objetivo> · kaggle <datasets|modelos|notebooks|autenticacao|baixar|relatorio> · experimento <criar|avaliar> · autocorrigir · sandbox · inteligencia · tarefas · memória · lembrar <texto> · aprender · capturas · captura <id> · desenvolva <objetivo> · criterio <id> <crit> · execute missão <id> · concluir <id> · sair");
 
   for (;;) {
     const line = (await rl.question("\nlucky> ")).trim().replace(/^lucky,?\s*/i, "");
-    const [cmd, ...rest] = line.split(/\s+/);
+    const [cmd, ...rest] = tokenizeCommandLine(line);
     const arg = rest.join(" ");
     try {
       if (!line) continue;
@@ -239,9 +319,21 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
         if (!r.ok) console.log("\nPortão reprovado: corrija as falhas antes de considerar a versão validada.");
       } else if (cmd === "analisar") {
         await runAnalysisCommand({ projectRoot: releaseRoot, provider, audit });
+      } else if (cmd === "kaggle") {
+        await runKaggleCommand(rest, { provider: research });
+      } else if (cmd === "experimento") {
+        await runExperimentCommand(rest, { provider: research });
       } else if (cmd === "evoluir") {
-        if (!arg) { console.log("Use evoluir <objetivo>."); continue; }
-        await runEvolutionCommand({ projectRoot: releaseRoot, objective: arg, provider, audit, question: (prompt) => rl.question(prompt) });
+        let objective = arg;
+        let researchEvidence: { id: string; sha256: string; content: string } | undefined;
+        if (rest[0] === "--pesquisa") {
+          const reportId = rest[1];
+          if (!reportId || rest.length < 3) { console.log("Use evoluir --pesquisa <id> <objetivo>."); continue; }
+          researchEvidence = research.getResearchEvidence(reportId);
+          objective = rest.slice(2).join(" ");
+        }
+        if (!objective) { console.log("Use evoluir <objetivo> ou evoluir --pesquisa <id> <objetivo>."); continue; }
+        await runEvolutionCommand({ projectRoot: releaseRoot, objective, provider, audit, researchEvidence, question: (prompt) => rl.question(prompt) });
       } else if (cmd === "autocorrigir") {
         await runCorrectionCommand({ projectRoot: releaseRoot, provider, audit, question: (prompt) => rl.question(prompt) });
       } else if (cmd === "inteligencia" || cmd === "inteligência") {
