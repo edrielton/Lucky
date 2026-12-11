@@ -5,10 +5,18 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 
 const root = process.cwd();
-const archive = path.join(root, "dist", "lucky-0.3.0-linux-arm64.tar.gz");
-assert.ok(fs.existsSync(archive), `Pacote não encontrado: ${archive}. Execute npm run build:executable.`);
+const platform = process.platform;
+const arch = process.arch;
+const platformTag = `${platform}-${arch}`;
+const archive = path.join(root, "dist", `lucky-0.3.0-${platformTag}.tar.gz`);
+
+// Fallback para nome antigo se não existir o novo
+const archiveAlt = path.join(root, "dist", "lucky-0.3.0-linux-arm64.tar.gz");
+const archivePath = fs.existsSync(archive) ? archive : archiveAlt;
+
+assert.ok(fs.existsSync(archivePath), `Pacote não encontrado: ${archivePath}. Execute npm run build:executable.`);
 const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "lucky-sea-smoke-"));
-const extracted = spawnSync("tar", ["-xzf", archive, "-C", temporary], { encoding: "utf8" });
+const extracted = spawnSync("tar", ["-xzf", archivePath, "-C", temporary], { encoding: "utf8" });
 assert.equal(extracted.status, 0, extracted.stderr);
 const packageRoot = path.join(temporary, "Lucky");
 const executable = path.join(packageRoot, "dist", "lucky");
@@ -54,7 +62,8 @@ assert.match(output, /Integridade do release: OK/);
 assert.match(output, /Lucky 0\.3\.0/);
 assert.match(output, /Análise read-only: \d+ arquivo/);
 assert.match(output, /Resultado: APROVADO/, "autoteste deve executar a suíte com o runtime Node do pacote.");
-assert.match(output, /Testes executados: 147/, "O smoke deve confirmar os 147 testes, não uma segunda inicialização da CLI.");
+// Total de testes atual (pode mudar com novos testes)
+assert.match(output, /Testes executados: 199/, "O smoke deve confirmar os 199 testes executados.");
 assert.match(output, /PORTÃO DE QUALIDADE: APROVADO/, "qualidade deve funcionar no pacote autônomo.");
 assert.doesNotMatch(output, /ExperimentalWarning/, "O executável deve ter a mesma saída sem warnings da CLI normal.");
 assert.ok((output.match(/Sandbox de sistema operacional indisponível/g) ?? []).length >= 2, "Evoluir/autocorrigir devem falhar fechado sem Docker.");

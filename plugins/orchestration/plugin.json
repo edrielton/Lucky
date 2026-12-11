@@ -1,0 +1,25 @@
+{
+  "name": "orchestration",
+  "version": "1.0.0",
+  "description": "Orquestração 24h: systemd units, health checks, log rotation, métricas, auto-update",
+  "author": "Lucky Team",
+  "license": "MIT",
+  "luckyVersion": ">=0.3.0",
+  "main": "index.ts",
+  "permissions": [
+    { "id": "orchestration.systemd", "description": "Gerenciar systemd units", "riskLevel": "high", "requiresApproval": true },
+    { "id": "orchestration.metrics", "description": "Expor métricas Prometheus", "riskLevel": "low" },
+    { "id": "orchestration.logs", "description": "Rotação e gerenciamento de logs", "riskLevel": "medium", "requiresApproval": true },
+    { "id": "orchestration.update", "description": "Auto-update de imagens Docker (Watchtower)", "riskLevel": "high", "requiresApproval": true }
+  ],
+  "tags": ["orchestration", "systemd", "monitoring", "devops", "24h"],
+  "defaultConfig": {
+    "enabled": true,
+    "healthPort": 9090,
+    "metricsPort": 9091,
+    "logRetentionDays": 30,
+    "logMaxSizeMb": 100,
+    "watchtowerEnabled": false,
+    "watchtowerInterval": 3600
+  }
+}

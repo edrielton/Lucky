@@ -154,6 +154,8 @@ export interface EvolutionCommandOptions {
   output?: (line: string) => void;
   runCycle?: typeof runSupervisedEvolution;
   researchEvidence?: { id: string; sha256: string; content: string };
+  /** Se true, auto-aprova execução e revisão (testes+quality gate). Publicação SEMPRE exige autorização. */
+  autoApproveExecutionAndReview?: boolean;
 }
 
 export async function runEvolutionCommand(options: EvolutionCommandOptions): Promise<void> {
@@ -166,10 +168,12 @@ export async function runEvolutionCommand(options: EvolutionCommandOptions): Pro
       }
       options.audit.log("kaggle_evolution_evidence", "research", `id=${evidence.id}; sha256=${evidence.sha256}`);
     }
+    const autoMode = options.autoApproveExecutionAndReview === true;
     const result = await (options.runCycle ?? runSupervisedEvolution)({
       projectRoot: options.projectRoot,
       objective: options.objective,
       maxAttempts: 3,
+      autoApproveExecutionAndReview: autoMode,
       onEvent: (event) => options.audit.log("supervised_evolution_event", event.type, JSON.stringify(event)),
       propose: async (context) => {
         if (options.provider instanceof NullProvider) {
@@ -179,12 +183,20 @@ export async function runEvolutionCommand(options: EvolutionCommandOptions): Pro
         return requestEvolutionProposal(options.provider, { ...context, researchEvidence: options.researchEvidence });
       },
       authorizeExecution: async ({ attempt, summary, changes, sandboxPath, proposalHash }) => {
+        if (autoMode) {
+          output(`\n[AUTO] Executando proposta ${attempt}: ${terminalSafe(summary)} (hash: ${proposalHash.slice(0, 12)})`);
+          return true;
+        }
         output(`\nPROPOSTA DE EVOLUÇÃO ${attempt}: ${terminalSafe(summary)}\nSandbox: ${sandboxPath}`);
         for (const change of changes) output(`\n===== ${terminalSafe(change.path)} =====\n${terminalSafe(change.content)}`);
         output(`Os testes experimentais e a suíte do quality gate usarão Docker. Hash SHA-256: ${proposalHash}`);
         return (await options.question(`Para executar exatamente esta proposta, digite EXECUTAR ${proposalHash.slice(0, 12)}: `)).trim() === `EXECUTAR ${proposalHash.slice(0, 12)}`;
       },
       approveReview: async ({ summary, sandboxPath, baselinePath, testReport, quality, attempts, changes, finalHash }) => {
+        if (autoMode) {
+          output(`\n[AUTO] Revisão aprovada: testes=${testReport.ok ? "PASS" : "FAIL"}, quality=${quality.ok ? "PASS" : "FAIL"} (hash: ${finalHash.slice(0, 12)})`);
+          return testReport.ok && quality.ok;
+        }
         output(`\nCandidato validado após ${attempts} tentativa(s): ${terminalSafe(summary)}\n${testReport.report}\n${quality.report}`);
         for (const change of changes) {
           const parts = change.path.split("/");
@@ -265,6 +277,21 @@ export async function runCorrectionCommand(options: CorrectionCommandOptions): P
 }
 
 export async function main(entryPath = fileURLToPath(import.meta.url)) {
+  // Healthcheck leve para Docker -- não inicializa DB, providers, etc.
+  if (process.argv.includes("--healthcheck")) {
+    const releaseRoot = path.resolve(path.dirname(entryPath), "..");
+    const integrity = verifyReleaseIntegrity(releaseRoot);
+    if (!integrity.ok) {
+      console.error(formatIntegrityReport(integrity));
+      process.exitCode = 1;
+      return;
+    }
+    const packageInfo = JSON.parse(fs.readFileSync(path.resolve(path.dirname(entryPath), "../package.json"), "utf8")) as { version?: string };
+    console.log(`Lucky ${packageInfo.version ?? "0.0.0"} — healthcheck OK`);
+    process.exitCode = 0;
+    return;
+  }
+
   const releaseRoot = path.resolve(path.dirname(entryPath), "..");
   const integrity = verifyReleaseIntegrity(releaseRoot);
   if (!integrity.ok) {
@@ -333,7 +360,9 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
           objective = rest.slice(2).join(" ");
         }
         if (!objective) { console.log("Use evoluir <objetivo> ou evoluir --pesquisa <id> <objetivo>."); continue; }
-        await runEvolutionCommand({ projectRoot: releaseRoot, objective, provider, audit, researchEvidence, question: (prompt) => rl.question(prompt) });
+        const autoMode = process.env.LUCKY_AUTO_EVOLVE === "true";
+        if (autoMode) console.log("[AUTO] Modo autônomo ativado: execução e revisão automáticas. Publicação requer sua autorização.");
+        await runEvolutionCommand({ projectRoot: releaseRoot, objective, provider, audit, researchEvidence, question: (prompt) => rl.question(prompt), autoApproveExecutionAndReview: autoMode });
       } else if (cmd === "autocorrigir") {
         await runCorrectionCommand({ projectRoot: releaseRoot, provider, audit, question: (prompt) => rl.question(prompt) });
       } else if (cmd === "inteligencia" || cmd === "inteligência") {

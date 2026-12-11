@@ -1,0 +1,16 @@
+{
+  "name": "core-tools",
+  "version": "1.0.0",
+  "description": "Ferramentas nativas do Lucky (read_file, list_dir, write_file, run_command)",
+  "author": "Lucky Team",
+  "license": "MIT",
+  "luckyVersion": ">=0.3.0",
+  "main": "index.ts",
+  "permissions": [
+    { "id": "fs.read:workspace", "description": "Leitura de arquivos no workspace", "riskLevel": "low" },
+    { "id": "fs.write:workspace", "description": "Escrita de arquivos no workspace", "riskLevel": "medium", "requiresApproval": true },
+    { "id": "process.exec:workspace", "description": "Execução de comandos no workspace", "riskLevel": "high", "requiresApproval": true }
+  ],
+  "tags": ["core", "builtin", "tools"],
+  "defaultConfig": { "enabled": true }
+}

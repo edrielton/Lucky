@@ -1,0 +1,69 @@
+{
+  "name": "Lucky Development Environment",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "version": "latest",
+      "enableNonRootDocker": "true"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22.18",
+      "installTools": true
+    }
+  },
+  "forwardPorts": [
+    11434,
+    2375
+  ],
+  "portsAttributes": {
+    "11434": {
+      "label": "Ollama API",
+      "onAutoForward": "notify"
+    },
+    "2375": {
+      "label": "Docker Socket (socket-proxy)",
+      "onAutoForward": "ignore"
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-azuretools.vscode-docker",
+        "ms-vscode-remote.remote-containers",
+        "redhat.vscode-yaml",
+        "dracula-theme.theme-dracula"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "files.exclude": {
+          "**/dist": true,
+          "**/node_modules": true,
+          "**/.git": false
+        }
+      }
+    }
+  },
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "LUCKY_PROVIDER": "ollama",
+    "LUCKY_MODEL": "qwen2.5:7b",
+    "LUCKY_BASE_URL": "http://localhost:11434",
+    "LUCKY_WORKSPACE": "/workspace",
+    "LUCKY_HOME": "/home/vscode/.lucky",
+    "LUCKY_MODE": "ask",
+    "LUCKY_AUTO_EVOLVE": "true",
+    "TZ": "UTC"
+  },
+  "runArgs": [
+    "--cap-add=SYS_RESOURCE",
+    "--cap-add=CAP_DAC_OVERRIDE",
+    "--security-opt=seccomp=unconfined"
+  ],
+  "mounts": [
+    "source=lucky-home,target=/home/vscode/.lucky,type=volume",
+    "source=ollama-models,target=/models,type=volume",
+    "source=lucky-workspace,target=/workspace,type=volume"
+  ]
+}

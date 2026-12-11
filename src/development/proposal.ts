@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { ModelProvider } from "../types.ts";
-import type { CorrectionProposal } from "./supervised.ts";
+import type { CorrectionProposal } from "./cycle-types.ts";
 import type { ProjectAnalysis } from "./analysis.ts";
 
 const MAX_CONTEXT_BYTES = 120_000;

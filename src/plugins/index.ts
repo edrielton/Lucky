@@ -1,0 +1,45 @@
+export {
+  createPluginManager,
+  loadManifest,
+  validateManifest,
+  hashPluginDir,
+} from "./registry.ts";
+
+export {
+  createPluginManagerFromCore,
+  discoverPlugins,
+  validateDependencies,
+  createTestPluginContext,
+  createPluginStructure,
+  PLUGIN_TEMPLATE,
+} from "./loader.ts";
+
+export type {
+  PluginManager,
+  PluginManagerConfig,
+  PluginManifest,
+  PluginState,
+  PluginInstance,
+  PluginContext,
+  PluginLogger,
+  PluginRegistrar,
+  PluginEventBus,
+  PluginPermission,
+  PluginCommand,
+  PluginHook,
+  PluginHookName,
+  PluginHookContext,
+  PluginHookResult,
+  PluginEvent,
+  PluginResearchProvider,
+  PluginSearchResult,
+  PluginResourceDetails,
+  PluginResourceFile,
+  PluginDownloadResult,
+  PluginCommandContext,
+  PluginLoadResult,
+  PluginContextFactory,
+  Mode,
+  Tool,
+  ModelProvider,
+} from "./types.ts";

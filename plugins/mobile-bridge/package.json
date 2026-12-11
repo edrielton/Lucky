@@ -1,0 +1,44 @@
+{
+  "name": "lucky-plugin-mobile-bridge",
+  "version": "1.0.0",
+  "description": "Bridge para dispositivos Android via Termux/ADB",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  },
+  "lucky": {
+    "manifest": {
+      "name": "mobile-bridge",
+      "version": "1.0.0",
+      "description": "Bridge para dispositivos Android via Termux/ADB",
+      "author": "Lucky Team",
+      "license": "MIT",
+      "luckyVersion": ">=0.3.0",
+      "main": "index.ts",
+      "permissions": [
+        { "id": "mobile.termux", "description": "Execução de comandos via Termux SSH", "riskLevel": "high", "requiresApproval": true },
+        { "id": "mobile.adb", "description": "Comandos ADB (shell, screencap, input)", "riskLevel": "high", "requiresApproval": true },
+        { "id": "mobile.device", "description": "Informações do dispositivo", "riskLevel": "medium", "requiresApproval": false },
+        { "id": "mobile.file", "description": "Transferência de arquivos", "riskLevel": "medium", "requiresApproval": true }
+      ],
+      "tags": ["mobile", "android", "termux", "adb", "bridge"],
+      "defaultConfig": {
+        "enabled": true,
+        "connectionType": "termux",
+        "termuxHost": "192.168.1.100",
+        "termuxPort": 8022,
+        "termuxUser": "u0_a123",
+        "adbHost": "192.168.1.100",
+        "adbPort": 5555,
+        "connectionTimeoutMs": 10000,
+        "commandTimeoutMs": 30000
+      }
+    }
+  }
+}

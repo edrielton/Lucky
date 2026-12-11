@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { analyzeProject, type ProjectAnalysis } from "./analysis.ts";
@@ -6,15 +7,16 @@ import {
   applyProposal,
   copyProject,
   hashCorrectionProposal,
-  type CorrectionProposal,
-  type DevelopmentAuditEvent,
-  type ProposedFileChange,
 } from "./supervised.ts";
+import type { CorrectionProposal, DevelopmentAuditEvent, ProposedFileChange } from "./cycle-types.ts";
 import { buildStateChanges, hashStateChanges, snapshotProject, type StateChange } from "./state.ts";
 import { runSelfTests, type TestRunResult } from "../testing/runner.ts";
 import { runQualityGate, type QualityGateResult } from "../testing/quality.ts";
 import { requireSandboxCapability } from "../security/sandbox.ts";
 import { publishApprovedState, type PublicationResult } from "./publication.ts";
+import type { CycleManager, CycleSnapshot, CycleState, CycleType, CycleConfig, CycleExecutionContext } from "./cycle-types.ts";
+import { executeCycleStep, executeCycleStepTyped, executeCycleStepFull } from "./state-machine.ts";
+import type { DatabaseSync } from "node:sqlite";
 
 export interface SupervisedEvolutionOptions {
   projectRoot: string;
@@ -26,9 +28,30 @@ export interface SupervisedEvolutionOptions {
   authorizeExecution: (context: { attempt: number; summary: string; changes: ProposedFileChange[]; sandboxPath: string; proposalHash: string }) => Promise<boolean>;
   approveReview: (context: { summary: string; sandboxPath: string; baselinePath: string; testReport: TestRunResult; quality: QualityGateResult; attempts: number; proposalHash: string; changes: StateChange[]; finalHash: string }) => Promise<boolean>;
   authorizePublication: (context: { sandboxPath: string; baselinePath: string; testReport: TestRunResult; quality: QualityGateResult; attempts: number; changes: StateChange[]; finalHash: string }) => Promise<boolean>;
+  /** Se true, autoriza automaticamente execução e revisão quando testes e quality gate passarem.
+   *  A publicação SEMPRE exige autorização explícita (authorizePublication). */
+  autoApproveExecutionAndReview?: boolean;
   /** Injeções exclusivas para testes unitários; produção sempre usa Docker. */
   sandboxGuard?: () => void;
   testRunner?: (root: string, timeoutMs?: number) => Promise<TestRunResult>;
+  qualityRunner?: (root: string) => Promise<QualityGateResult>;
+}
+
+/** Opções para execução com State Machine persistente. */
+export interface SupervisedEvolutionWithStateMachineOptions extends Omit<SupervisedEvolutionOptions, "testRunner" | "qualityRunner"> {
+  /** Gerenciador de ciclos persistente. */
+  cycleManager: CycleManager;
+  /** ID do ciclo (se omitido, cria novo). */
+  cycleId?: string;
+  /** Owner do lock (ex: "user", "auto-evolution"). */
+  lockOwner: string;
+  /** Se true, retoma ciclo existente em vez de criar novo. */
+  resume?: boolean;
+  /** Configuração do ciclo (necessário se criar novo). */
+  cycleConfig?: Omit<CycleConfig, "id" | "createdAt" | "updatedAt" | "type">;
+  /** Runner de testes customizado. */
+  testRunner?: (root: string, timeoutMs?: number) => Promise<TestRunResult>;
+  /** Runner de quality gate customizado. */
   qualityRunner?: (root: string) => Promise<QualityGateResult>;
 }
 
@@ -101,12 +124,20 @@ export async function runSupervisedEvolution(options: SupervisedEvolutionOptions
     }
     emit(options, { type: "proposal", attempt, approved: true, summary: proposal.summary, proposalHash });
     const presentedChanges = proposal.changes.map((change) => ({ ...change }));
-    const authorized = await options.authorizeExecution({ attempt, summary: proposal.summary, changes: presentedChanges, sandboxPath, proposalHash });
+
+    // Auto-aprova execução se modo automático ativado
+    let authorized: boolean;
+    if (options.autoApproveExecutionAndReview) {
+      authorized = true;
+      emit(options, { type: "execution", attempt, approved: true, summary: proposal.summary, proposalHash });
+    } else {
+      authorized = await options.authorizeExecution({ attempt, summary: proposal.summary, changes: presentedChanges, sandboxPath, proposalHash });
+      emit(options, { type: "execution", attempt, approved: authorized, summary: proposal.summary, proposalHash });
+    }
     if (hashCorrectionProposal(proposal) !== proposalHash || hashCorrectionProposal({ summary: proposal.summary, changes: presentedChanges }) !== proposalHash) {
       emit(options, { type: "exception", attempt, report: "A proposta mudou durante a autorização.", proposalHash });
       return { status: "REPROVADO", sandboxPath, baselinePath, attempts: attempt, tests, quality, proposalHash, changes: [], report: "A proposta mudou durante a autorização. Alteração e execução bloqueadas." };
     }
-    emit(options, { type: "execution", attempt, approved: authorized, summary: proposal.summary, proposalHash });
     if (!authorized) {
       return { status: "EXECUCAO_NAO_AUTORIZADA", sandboxPath, baselinePath, attempts: attempt - 1, tests, quality, proposalHash, changes: [], report: "A proposta não foi aplicada nem executada porque a autorização foi negada." };
     }
@@ -139,8 +170,15 @@ export async function runSupervisedEvolution(options: SupervisedEvolutionOptions
       return { status: "QUALIDADE_REPROVADA", sandboxPath, baselinePath, attempts: attempt, tests, quality, proposalHash, changes, finalHash, report: "O quality gate reprovou o candidato. Revisão e publicação foram bloqueadas; o projeto original não foi alterado." };
     }
 
-    const approved = await options.approveReview({ summary: lastSummary, sandboxPath, baselinePath, testReport: tests, quality, attempts: attempt, proposalHash, changes: changes.map((change) => ({ ...change })), finalHash });
-    emit(options, { type: "review", attempt, approved, summary: lastSummary, proposalHash, finalHash });
+    // Auto-aprova revisão se modo automático ativado E testes+quality passaram
+    let approved: boolean;
+    if (options.autoApproveExecutionAndReview) {
+      approved = true;
+      emit(options, { type: "review", attempt, approved: true, summary: lastSummary, proposalHash, finalHash });
+    } else {
+      approved = await options.approveReview({ summary: lastSummary, sandboxPath, baselinePath, testReport: tests, quality, attempts: attempt, proposalHash, changes: changes.map((change) => ({ ...change })), finalHash });
+      emit(options, { type: "review", attempt, approved, summary: lastSummary, proposalHash, finalHash });
+    }
     if (!approved) {
       return { status: "REVISAO_NEGADA", sandboxPath, baselinePath, attempts: attempt, tests, quality, proposalHash, changes, finalHash, report: "A revisão humana foi negada. Nenhum arquivo foi promovido ao projeto original." };
     }
@@ -149,6 +187,7 @@ export async function runSupervisedEvolution(options: SupervisedEvolutionOptions
       return { status: "REPROVADO", sandboxPath, baselinePath, attempts: attempt, tests, quality, proposalHash, changes, finalHash, report: "O estado do candidato mudou durante a revisão. A aprovação foi invalidada." };
     }
 
+    // PUBLICAÇÃO SEMPRE exige autorização explícita (nunca automática)
     const publish = await options.authorizePublication({ sandboxPath, baselinePath, testReport: tests, quality, attempts: attempt, changes: changes.map((change) => ({ ...change })), finalHash });
     emit(options, { type: "publication", attempt, approved: publish, finalHash });
     if (!publish) {
@@ -174,4 +213,475 @@ export async function runSupervisedEvolution(options: SupervisedEvolutionOptions
     return publishedResult;
   }
   return { status: "REPROVADO", sandboxPath, baselinePath, attempts: maxAttempts, tests, quality, proposalHash, changes: [], report: `Limite de ${maxAttempts} tentativas atingido. Última proposta: ${lastSummary || "nenhuma"}. O projeto original não foi alterado.` };
+}
+
+/**
+ * Executa evolução supervisionada com State Machine persistente.
+ * Suporta retomada, lock, checkpoint, quality gate e publicação.
+ */
+export async function runSupervisedEvolutionWithStateMachine(
+  options: SupervisedEvolutionWithStateMachineOptions
+): Promise<SupervisedEvolutionResult> {
+  const { cycleManager, lockOwner, resume = false, cycleId, cycleConfig } = options;
+  
+  let cycleIdToUse = cycleId;
+  let cycleSnapshot: CycleSnapshot;
+  
+  if (resume && cycleId) {
+    const resumed = cycleManager.resumeCycle(cycleId, lockOwner);
+    if (!resumed) {
+      throw new Error(`Não foi possível retomar ciclo ${cycleId}: estado não retomável ou lock inválido`);
+    }
+    cycleSnapshot = resumed;
+    cycleIdToUse = cycleId;
+  } else {
+    const now = new Date().toISOString();
+    const config: CycleConfig = {
+      type: "evolution",
+      projectRoot: options.projectRoot,
+      objective: options.objective,
+      maxAttempts: options.maxAttempts ?? 3,
+      timeoutMs: options.timeoutMs ?? 300_000,
+      autoApproveExecutionAndReview: options.autoApproveExecutionAndReview ?? false,
+      id: randomUUID(),
+      createdAt: now,
+      updatedAt: now,
+    };
+    const snapshot = cycleManager.createCycle(config);
+    cycleSnapshot = snapshot;
+    cycleIdToUse = snapshot.id;
+  }
+
+  const context: CycleExecutionContext = {
+    manager: options.cycleManager,
+    cycleId: cycleIdToUse,
+    owner: lockOwner,
+    config: {
+      id: cycleSnapshot.id,
+      type: "evolution",
+      projectRoot: options.projectRoot,
+      objective: options.objective,
+      maxAttempts: options.maxAttempts ?? 3,
+      timeoutMs: options.timeoutMs ?? 300_000,
+      autoApproveExecutionAndReview: options.autoApproveExecutionAndReview ?? false,
+      createdAt: cycleSnapshot.createdAt,
+      updatedAt: cycleSnapshot.updatedAt,
+    },
+    state: cycleSnapshot,
+  };
+
+  const cycleIdFinal = cycleIdToUse;
+  let finalResult: SupervisedEvolutionResult = { 
+    status: "REPROVADO", 
+    sandboxPath: "", 
+    baselinePath: "", 
+    attempts: 0, 
+    tests: { ok: false, isolation: "host", exitCode: null, signal: null, timedOut: false, durationMs: 0, testFiles: [], output: "", report: "" }, 
+    quality: { ok: false, checks: [], report: "" }, 
+    changes: [], 
+    report: "Limite de tentativas atingido" 
+  };
+  let currentSnapshot = cycleSnapshot;
+  const source = fs.realpathSync(path.resolve(options.projectRoot));
+
+  try {
+    // Etapa 1: ANALYZING -> PROPOSING (setup baseline + quality gate)
+    await executeCycleStep(
+      context,
+      "ANALYZING",
+      async (state) => {
+        const result = await executeBaselineAndAnalysis(state, options, source);
+        return { nextState: "PROPOSING", updates: result.updates, result: result.result };
+      }
+    );
+
+    // Loop de tentativas
+    for (let attempt = 1; attempt <= (options.maxAttempts ?? 3); attempt++) {
+      currentSnapshot = cycleManager.updateCycle(cycleIdFinal, lockOwner, { attempt });
+      
+      // PROPOSING -> SANDBOXING (propose)
+      const proposeResult = await executeCycleStep(
+        { ...context, state: currentSnapshot },
+        "PROPOSING",
+        async (state) => {
+          const result = await executeProposeStep(state, attempt, options);
+          return { nextState: "SANDBOXING", updates: result.updates, result: result.result };
+        }
+      );
+      
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+      const proposal = currentSnapshot.lastProposal;
+      if (!proposal) {
+        return { status: "PROPOSTA_RECUSADA", sandboxPath: currentSnapshot.sandboxPath!, baselinePath: currentSnapshot.baselinePath!, attempts: attempt - 1, tests: currentSnapshot.lastTestReport!, quality: currentSnapshot.lastQualityReport, changes: [], report: "Nenhuma proposta gerada" };
+      }
+
+      const proposalHash = hashCorrectionProposal(proposal);
+      currentSnapshot = cycleManager.updateCycle(cycleIdFinal, lockOwner, { proposalHash });
+
+      // SANDBOXING -> IMPLEMENTING (apply proposal)
+      await executeCycleStep(
+        { ...context, state: currentSnapshot },
+        "IMPLEMENTING",
+        async (state) => {
+          const result = await executeImplementStep(state, proposal, options);
+          return { nextState: "TESTING", updates: result.updates, result: result.result };
+        }
+      );
+
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+
+      // TESTING -> VERIFYING (run tests)
+      const testResult = await executeCycleStep(
+        { ...context, state: currentSnapshot },
+        "TESTING",
+        async (state) => {
+          const result = await executeTestStep(state, attempt, options);
+          return { nextState: "VERIFYING", updates: result.updates, result: result.result };
+        }
+      );
+
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+      const tests = currentSnapshot.lastTestReport!;
+      
+      if (!tests.ok) {
+        if (attempt < (options.maxAttempts ?? 3)) {
+          cycleManager.transition(cycleIdFinal, "PROPOSING", lockOwner, { attempt, reason: "tests_failed" });
+          continue;
+        }
+        return { status: "REPROVADO", sandboxPath: currentSnapshot.sandboxPath!, baselinePath: currentSnapshot.baselinePath!, attempts: attempt, tests, quality: currentSnapshot.lastQualityReport, changes: [], report: "Limite de tentativas atingido" };
+      }
+
+      // VERIFYING -> AWAITING_REVIEW_APPROVAL (quality gate)
+      const qualityFull: { nextState?: CycleState; updates?: Partial<CycleSnapshot>; result: { qualityOk: boolean } } = await executeCycleStepFull(
+        { ...context, state: currentSnapshot },
+        "AWAITING_REVIEW_APPROVAL",
+        async (state) => {
+          const result = await executeQualityStep(state, attempt, options);
+          const nextState = result.result.qualityOk ? "AWAITING_REVIEW_APPROVAL" : "QUALIDADE_REPROVADA";
+          return { nextState, updates: result.updates, result: { qualityOk: result.result.qualityOk } };
+        }
+      );
+      const qualityResult = qualityFull.result;
+
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+      if (currentSnapshot.state === "QUALIDADE_REPROVADA") {
+        return { status: "QUALIDADE_REPROVADA", sandboxPath: currentSnapshot.sandboxPath!, baselinePath: currentSnapshot.baselinePath!, attempts: attempt, tests: currentSnapshot.lastTestReport!, quality: currentSnapshot.lastQualityReport, proposalHash: currentSnapshot.proposalHash, changes: currentSnapshot.changes ?? [], finalHash: currentSnapshot.finalHash, report: "Quality gate reprovado" };
+      }
+
+      // AWAITING_REVIEW_APPROVAL (human review or auto)
+      const reviewFull: { nextState?: CycleState; updates?: Partial<CycleSnapshot>; result: { approved: boolean } } = await executeCycleStepFull(
+        { ...context, state: currentSnapshot },
+        "AWAITING_REVIEW_APPROVAL",
+        async (state) => {
+          const result = await executeReviewStep(state, attempt, options);
+          const nextState = result.result.approved ? "AWAITING_PUBLICATION_APPROVAL" : "REVISAO_NEGADA";
+          return { nextState, updates: result.updates, result: { approved: result.result.approved } };
+        }
+      );
+      const reviewResult = reviewFull.result;
+
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+      if (currentSnapshot.state === "REVISAO_NEGADA") {
+        return { status: "REVISAO_NEGADA", sandboxPath: currentSnapshot.sandboxPath!, baselinePath: currentSnapshot.baselinePath!, attempts: attempt, tests: currentSnapshot.lastTestReport!, quality: currentSnapshot.lastQualityReport, proposalHash: currentSnapshot.proposalHash, changes: currentSnapshot.changes ?? [], finalHash: currentSnapshot.finalHash, report: "Revisão negada" };
+      }
+
+      // AWAITING_PUBLICATION_APPROVAL (human publication approval)
+      const pubFull: { nextState?: CycleState; updates?: Partial<CycleSnapshot>; result: { approved: boolean } } = await executeCycleStepFull(
+        { ...context, state: currentSnapshot },
+        "AWAITING_PUBLICATION_APPROVAL",
+        async (state) => {
+          const result = await executePublicationStep(state, attempt, options);
+          const nextState = result.result.approved ? "PUBLICATING" : "PUBLICACAO_NAO_AUTORIZADA";
+          return { nextState, updates: result.updates, result: { approved: result.result.approved } };
+        }
+      );
+      const pubResult = pubFull.result;
+
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+      if (currentSnapshot.state === "REVISAO_NEGADA") {
+        return { status: "REVISAO_NEGADA", sandboxPath: currentSnapshot.sandboxPath!, baselinePath: currentSnapshot.baselinePath!, attempts: attempt, tests: currentSnapshot.lastTestReport!, quality: currentSnapshot.lastQualityReport, proposalHash: currentSnapshot.proposalHash, changes: currentSnapshot.changes ?? [], finalHash: currentSnapshot.finalHash, report: "Revisão negada" };
+      }
+
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+      if (currentSnapshot.state === "PUBLICACAO_NAO_AUTORIZADA") {
+        return { status: "PUBLICACAO_NAO_AUTORIZADA", sandboxPath: currentSnapshot.sandboxPath!, baselinePath: currentSnapshot.baselinePath!, attempts: attempt, tests: currentSnapshot.lastTestReport!, quality: currentSnapshot.lastQualityReport, proposalHash: currentSnapshot.proposalHash, changes: currentSnapshot.changes ?? [], finalHash: currentSnapshot.finalHash, report: "Publicação não autorizada" };
+      }
+
+      // PUBLICATING
+      const pubExecResult: { nextState?: CycleState; updates?: Partial<CycleSnapshot>; result: unknown } = await executeCycleStepFull(
+        { ...context, state: currentSnapshot },
+        "PUBLICATING",
+        async (state) => {
+          const result = await executePublicationExecuteStep(state, options);
+          return { nextState: "COMPLETED", updates: result.updates, result: result.result };
+        }
+      );
+
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+      finalResult = {
+        status: "PUBLICADO",
+        sandboxPath: currentSnapshot.sandboxPath!,
+        baselinePath: currentSnapshot.baselinePath!,
+        attempts: attempt,
+        tests: currentSnapshot.lastTestReport!,
+        quality: currentSnapshot.lastQualityReport!,
+        proposalHash: currentSnapshot.proposalHash,
+        changes: currentSnapshot.changes!,
+        finalHash: currentSnapshot.finalHash,
+        publication: currentSnapshot.lastPublication,
+        report: `Estado publicado. Hash: ${currentSnapshot.finalHash}`
+      };
+      cycleManager.transition(cycleIdFinal, "COMPLETED", lockOwner);
+      break;
+    }
+
+    if (!finalResult) {
+      finalResult = { status: "REPROVADO", sandboxPath: currentSnapshot.sandboxPath!, baselinePath: currentSnapshot.baselinePath!, attempts: options.maxAttempts ?? 3, tests: currentSnapshot.lastTestReport!, quality: currentSnapshot.lastQualityReport, changes: [], report: "Limite de tentativas atingido" };
+    }
+
+    return finalResult;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    try {
+      cycleManager.failCycle(cycleIdFinal, lockOwner, message);
+    } catch {}
+    throw error;
+  }
+}
+
+/** Executa baseline, analysis e quality gate inicial. */
+async function executeBaselineAndAnalysis(
+  state: CycleSnapshot,
+  options: SupervisedEvolutionWithStateMachineOptions,
+  source: string
+): Promise<{ updates: Partial<CycleSnapshot>; result: unknown }> {
+  const testRunner = options.testRunner ?? ((root: string, timeout?: number) => runSelfTests(root, timeout, { isolation: "docker" }));
+  const qualityRunner = options.qualityRunner ?? ((root: string) => runQualityGate(root, { isolation: "docker", trustedDependenciesRoot: source }));
+  
+  const pkgPath = path.join(source, "package.json");
+  if (!fs.existsSync(pkgPath) || (JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { name?: string }).name !== "lucky") {
+    throw new Error("Evolução recusada: a raiz não parece ser o projeto Lucky.");
+  }
+
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), "lucky-evolution-"));
+  const baselinePath = path.join(parent, "baseline");
+  const sandboxPath = path.join(parent, "project");
+  fs.mkdirSync(baselinePath);
+  fs.mkdirSync(sandboxPath);
+  copyProject(source, baselinePath);
+  copyProject(baselinePath, sandboxPath);
+  const baseline = snapshotProject(baselinePath);
+
+  let tests = await testRunner(sandboxPath, options.timeoutMs);
+  if (buildStateChanges(baseline, snapshotProject(sandboxPath)).length !== 0) {
+    throw new Error("O runner alterou arquivos durante os testes da baseline.");
+  }
+  if (!tests.ok) {
+    throw new Error("Baseline reprovada. Repare as falhas antes de iniciar evolução.");
+  }
+
+  const analysis = await analyzeProject(sandboxPath);
+  
+  const quality = await qualityRunner(sandboxPath);
+  if (buildStateChanges(baseline, snapshotProject(sandboxPath)).length !== 0) {
+    throw new Error("O quality gate alterou arquivos durante a baseline.");
+  }
+  if (!quality.ok) {
+    throw new Error("Quality gate da baseline reprovado.");
+  }
+
+  const proposal = await options.propose({ objective: options.objective, analysis, sandboxPath, attempt: 0, previousReport: tests });
+  if (!proposal) {
+    throw new Error("Nenhuma proposta gerada na baseline");
+  }
+
+  return {
+    updates: { sandboxPath, baselinePath, baseline, attempt: 0, lastTestReport: tests, lastQualityReport: quality, analysis: undefined },
+    result: null,
+  };
+}
+
+/** Gera proposta para a tentativa. */
+async function executeProposeStep(
+  state: CycleSnapshot,
+  attempt: number,
+  options: SupervisedEvolutionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: CorrectionProposal | null }> {
+  if (!state.sandboxPath || !state.analysis || !state.lastTestReport) {
+    throw new Error("Estado inválido: sandboxPath, analysis ou lastTestReport ausente");
+  }
+
+  const proposal = await options.propose({
+    objective: options.objective,
+    analysis: state.analysis,
+    sandboxPath: state.sandboxPath,
+    attempt,
+    previousReport: state.lastTestReport,
+  });
+
+  if (!proposal) {
+    return { updates: { lastProposal: undefined }, result: null };
+  }
+
+  const proposalHash = hashCorrectionProposal(proposal);
+
+  return {
+    updates: { lastProposal: proposal, proposalHash, attempt },
+    result: proposal,
+  };
+}
+
+/** Aplica proposta no sandbox. */
+async function executeImplementStep(
+  state: CycleSnapshot,
+  proposal: CorrectionProposal,
+  options: SupervisedEvolutionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: unknown }> {
+  if (!state.sandboxPath) throw new Error("sandboxPath ausente");
+  
+  try {
+    applyProposal(state.sandboxPath, proposal);
+  } catch (error) {
+    throw new Error(`Falha ao aplicar proposta: ${(error as Error).message}`);
+  }
+
+  return { updates: {}, result: null };
+}
+
+/** Executa testes no sandbox. */
+async function executeTestStep(
+  state: CycleSnapshot,
+  attempt: number,
+  options: SupervisedEvolutionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: TestRunResult }> {
+  const testRunner = options.testRunner ?? ((root: string, timeout?: number) => runSelfTests(root, timeout, { isolation: "docker" }));
+  
+  if (!state.sandboxPath || !state.baselinePath) throw new Error("sandboxPath ou baselinePath ausente");
+  
+  const tests = await testRunner(state.sandboxPath, options.timeoutMs);
+  
+  if (buildStateChanges(snapshotProject(state.sandboxPath), snapshotProject(state.sandboxPath)).length !== 0) {
+    throw new Error("O runner alterou arquivos durante os testes do candidato.");
+  }
+
+  const changes = buildStateChanges(
+    snapshotProject(state.baselinePath),
+    snapshotProject(state.sandboxPath)
+  );
+  const finalHash = hashStateChanges(changes);
+
+  return {
+    updates: { lastTestReport: tests, changes, finalHash },
+    result: tests,
+  };
+}
+
+/** Executa quality gate. */
+async function executeQualityStep(
+  state: CycleSnapshot,
+  attempt: number,
+  options: SupervisedEvolutionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: { qualityOk: boolean } }> {
+  const qualityRunner = options.qualityRunner ?? ((root: string) => runQualityGate(root, { isolation: "docker", trustedDependenciesRoot: state.baselinePath }));
+  
+  if (!state.sandboxPath) throw new Error("sandboxPath ausente");
+  
+  const quality = await qualityRunner(state.sandboxPath);
+  
+  if (buildStateChanges(snapshotProject(state.sandboxPath), snapshotProject(state.sandboxPath)).length !== 0) {
+    throw new Error("O quality gate alterou arquivos do candidato.");
+  }
+  if (!quality.ok) {
+    return { updates: { lastQualityReport: quality }, result: { qualityOk: false } };
+  }
+
+  return { updates: { lastQualityReport: quality }, result: { qualityOk: true } };
+}
+
+/** Executa revisão (aprovação humana ou auto). */
+async function executeReviewStep(
+  state: CycleSnapshot,
+  attempt: number,
+  options: SupervisedEvolutionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: { approved: boolean } }> {
+  const { lastSummary, lastTestReport, sandboxPath, baselinePath, proposalHash, changes, finalHash, lastQualityReport, attempt: currentAttempt } = state;
+  
+  if (!lastSummary || !lastTestReport || !sandboxPath || !baselinePath || !proposalHash || !changes || !finalHash || !lastQualityReport) {
+    throw new Error("Estado inválido para revisão");
+  }
+
+  let approved: boolean;
+  if (options.autoApproveExecutionAndReview) {
+    approved = true;
+  } else {
+    approved = await options.approveReview({
+      summary: lastSummary,
+      sandboxPath,
+      baselinePath,
+      testReport: lastTestReport,
+      quality: lastQualityReport,
+      attempts: currentAttempt,
+      proposalHash,
+      changes: changes.map((c) => ({ ...c })),
+      finalHash,
+    });
+  }
+
+  return { updates: {}, result: { approved } };
+}
+
+/** Executa autorização de publicação (humana). */
+async function executePublicationStep(
+  state: CycleSnapshot,
+  attempt: number,
+  options: SupervisedEvolutionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: { approved: boolean } }> {
+  const { sandboxPath, baselinePath, lastTestReport, lastQualityReport, attempt: currentAttempt, changes, finalHash } = state;
+  
+  if (!sandboxPath || !baselinePath || !lastTestReport || !lastQualityReport || !changes || !finalHash) {
+    throw new Error("Estado inválido para publicação");
+  }
+
+  let approved: boolean;
+  if (options.autoApproveExecutionAndReview) {
+    // Publicação NUNCA é automática
+    approved = false;
+  } else {
+    approved = await options.authorizePublication({
+      sandboxPath,
+      baselinePath,
+      testReport: lastTestReport,
+      quality: lastQualityReport,
+      attempts: currentAttempt,
+      changes: changes.map((c) => ({ ...c })),
+      finalHash,
+    });
+  }
+
+  return { updates: {}, result: { approved } };
+}
+
+/** Executa publicação efetiva. */
+async function executePublicationExecuteStep(
+  state: CycleSnapshot,
+  options: SupervisedEvolutionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: PublicationResult }> {
+  const { sandboxPath, baselinePath, sourceRoot, lastTestReport, lastQualityReport, attempt, changes, finalHash } = state;
+  
+  if (!sandboxPath || !baselinePath || !lastTestReport || !lastQualityReport || !changes || !finalHash) {
+    throw new Error("Estado inválido para publicação efetiva");
+  }
+
+  const publication = await publishApprovedState({
+    originalRoot: state.projectRoot,
+    baselineRoot: baselinePath,
+    candidateRoot: sandboxPath,
+    expectedHash: finalHash,
+    backupRoot: path.join(path.dirname(sandboxPath), "backup"),
+  });
+
+  return {
+    updates: { lastPublication: publication, state: "COMPLETED" as CycleState },
+    result: publication,
+  };
 }

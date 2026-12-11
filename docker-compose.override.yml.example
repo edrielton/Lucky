@@ -1,0 +1,52 @@
+# docker-compose.override.yml.example
+# Copie para docker-compose.override.yml e customize conforme necessário
+# Este arquivo NÃO deve ser commitado (está no .gitignore e .dockerignore)
+
+version: "3.8"
+
+services:
+  # Exemplo: sobrescrever variáveis de ambiente localmente
+  lucky:
+    environment:
+      - LUCKY_PROVIDER=ollama
+      - LUCKY_MODEL=qwen2.5:7b
+      - LUCKY_BASE_URL=http://ollama:11434
+      - LUCKY_WORKSPACE=/workspace
+      - LUCKY_HOME=/home/lucky/.lucky
+      - LUCKY_MODE=ask
+      - LUCKY_AUTO_EVOLVE=true
+      - TZ=America/Sao_Paulo
+    # Exemplo: montar workspace alternativo
+    # volumes:
+    #   - /caminho/host/workspace:/workspace
+
+  # Exemplo: ajustar recursos para máquina com menos RAM
+  # ollama:
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         memory: 6G
+  #       reservations:
+  #         memory: 3G
+
+  # Exemplo: habilitar auto-update via Watchtower (USE COM CUIDADO)
+  # Requer: profile auto-update + imagem pinned + verificação de assinatura
+  # watchtower:
+  #   image: containrrr/watchtower@sha256:INSIRA_DIGEST_AQUI
+  #   container_name: lucky-watchtower
+  #   restart: unless-stopped
+  #   environment:
+  #     - WATCHTOWER_CLEANUP=true
+  #     - WATCHTOWER_POLL_INTERVAL=86400  # 24h
+  #     - WATCHTOWER_INCLUDE_RESTARING=true
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock:ro
+  #   networks:
+  #     - lucky-net
+  #   profiles:
+  #     - auto-update
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: "0.25"
+  #         memory: 64M

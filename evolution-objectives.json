@@ -1,0 +1,70 @@
+{
+  "objectives": [
+    {
+      "id": "perf-reasoning-cache",
+      "objective": "Adicionar cache de resultados no motor de inferência simbólica (reasoning.ts) para evitar recálculo de fatos derivados idênticos em rodadas consecutivas. O cache deve ser invalidado quando a base de fatos mudar.",
+      "priority": 100,
+      "tags": ["performance", "reasoning", "cache"]
+    },
+    {
+      "id": "planning-memoization",
+      "objective": "Implementar memoização no planejador de dependências (planning.ts) para grafos de dependência repetidos. Chave do cache: hash dos step IDs + dependências. Invalidação automática em nova chamada com passos diferentes.",
+      "priority": 95,
+      "tags": ["performance", "planning", "memoization"]
+    },
+    {
+      "id": "contradiction-predicates-config",
+      "objective": "Tornar a lista de predicados exclusivos (exclusivePredicates) em reasoning.ts configurável via parâmetro, mantendo o padrão atual ['estado','status','situação','situacao']. Adicionar validação de duplicatas case-insensitive.",
+      "priority": 90,
+      "tags": ["reasoning", "configurability", "validation"]
+    },
+    {
+      "id": "collect-context-streaming",
+      "objective": "Refatorar collectProjectContext em proposal.ts para usar streaming (ReadableStream) em vez de carregar tudo em memória. Útil para projetos grandes. Manter limites de bytes/arquivos atuais.",
+      "priority": 85,
+      "tags": ["proposal", "memory", "streaming", "refactor"]
+    },
+    {
+      "id": "learning-insight-categories",
+      "objective": "Expandir LearningEngine para categorizar insights além de 'recurring_failure': adicionar 'performance_degradation', 'test_flakiness', 'security_pattern'. Heurísticas simples baseadas em context/action do experience.",
+      "priority": 80,
+      "tags": ["learning", "categorization", "observability"]
+    },
+    {
+      "id": "audit-query-api",
+      "objective": "Adicionar método query() na classe Audit (kernel/audit.ts) que aceita filtros: kind, tool, timeRange, textSearch. Retorna entries paginados. Não quebrar a cadeia de hash existente.",
+      "priority": 75,
+      "tags": ["audit", "query", "observability"]
+    },
+    {
+      "id": "kaggle-report-templates",
+      "objective": "Adicionar suporte a templates de relatório Markdown em report.ts (ex: 'experiment-summary', 'dataset-profile', 'model-comparison'). Template padrão mantido. Seleção via parâmetro opcional em generateReport.",
+      "priority": 70,
+      "tags": ["kaggle", "reporting", "templates"]
+    },
+    {
+      "id": "quality-gate-parallel",
+      "objective": "Executar verificações independentes do Quality Gate em paralelo (TypeScript, hashes, testes) usando Promise.allSettled. Manter ordem no relatório final. Medir e logar tempo total vs sequencial.",
+      "priority": 65,
+      "tags": ["quality", "performance", "parallel"]
+    },
+    {
+      "id": "sandbox-resource-metrics",
+      "objective": "Capturar métricas de recursos (CPU, memória, PIDs) do contêiner Docker durante execução sandbox via docker stats --no-stream. Incluir no TestRunResult e QualityGateResult. Opcional, não bloquear se falhar.",
+      "priority": 60,
+      "tags": ["sandbox", "metrics", "observability"]
+    },
+    {
+      "id": "evolution-diff-summary",
+      "objective": "Gerar resumo de diff legível (unified diff) no approveReview de evolution.ts, além da exibição ANTES/DEPOIS completa. Limitar a 50 linhas por arquivo. Usar biblioteca nativa ou implementação simples.",
+      "priority": 55,
+      "tags": ["evolution", "diff", "review", "ux"]
+    }
+  ],
+  "settings": {
+    "maxAttemptsPerCycle": 3,
+    "timeoutMs": 300000,
+    "delayBetweenCyclesMs": 30000,
+    "stopOnFailure": false
+  }
+}

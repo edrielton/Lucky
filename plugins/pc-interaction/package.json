@@ -1,0 +1,42 @@
+{
+  "name": "lucky-plugin-pc-interaction",
+  "version": "1.0.0",
+  "description": "Interação com desktop Linux (screenshot, janelas, input, clipboard, browser automation)",
+  "type": "module",
+  "main": "index.ts",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "playwright": "^1.40.0",
+    "typescript": "^5.8.0"
+  },
+  "lucky": {
+    "manifest": {
+      "name": "pc-interaction",
+      "version": "1.0.0",
+      "description": "Interação com desktop Linux (screenshot, janelas, input, clipboard, browser automation)",
+      "author": "Lucky Team",
+      "license": "MIT",
+      "luckyVersion": ">=0.3.0",
+      "main": "index.ts",
+      "permissions": [
+        { "id": "desktop.screenshot", "description": "Captura de tela", "riskLevel": "low" },
+        { "id": "desktop.window.control", "description": "Listar/focar janelas", "riskLevel": "medium", "requiresApproval": true },
+        { "id": "desktop.input.simulate", "description": "Simular teclado/mouse", "riskLevel": "high", "requiresApproval": true },
+        { "id": "desktop.clipboard", "description": "Ler/escrever clipboard", "riskLevel": "medium", "requiresApproval": true },
+        { "id": "desktop.browser", "description": "Automação de browser (Playwright)", "riskLevel": "high", "requiresApproval": true },
+        { "id": "desktop.process", "description": "Listar/matar processos", "riskLevel": "medium", "requiresApproval": true }
+      ],
+      "tags": ["desktop", "interaction", "automation", "wayland", "x11"],
+      "defaultConfig": {
+        "enabled": true,
+        "screenshotBackend": "auto",
+        "inputBackend": "auto",
+        "playwrightHeadless": true
+      }
+    }
+  }
+}

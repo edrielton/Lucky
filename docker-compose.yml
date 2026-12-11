@@ -1,0 +1,130 @@
+version: "3.8"
+
+services:
+  # Lucky - núcleo de autodesenvolvimento
+  lucky:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lucky-core
+    restart: unless-stopped
+    environment:
+      - LUCKY_PROVIDER=${LUCKY_PROVIDER:-ollama}
+      - LUCKY_MODEL=${LUCKY_MODEL:-qwen2.5:7b}
+      - LUCKY_BASE_URL=${LUCKY_BASE_URL:-http://ollama:11434}
+      - LUCKY_WORKSPACE=/workspace
+      - LUCKY_HOME=/home/lucky/.lucky
+      - LUCKY_MODE=${LUCKY_MODE:-ask}
+      - LUCKY_AUTO_EVOLVE=${LUCKY_AUTO_EVOLVE:-true}
+      - TZ=${TZ:-UTC}
+      # Socket proxy para sandbox isolado (sem acesso direto ao Docker daemon)
+      - DOCKER_HOST=tcp://socket-proxy:2375
+    volumes:
+      - ./workspace:/workspace
+      - lucky-home:/home/lucky/.lucky
+      - ./evolution-objectives.json:/app/evolution-objectives.json:ro
+      - ./logs:/app/logs
+      # Socket proxy para sandbox isolado (ver docker-compose.override.yml.example)
+      # - /var/run/docker.sock:/var/run/docker.sock:ro  # REMOVIDO - usar socket-proxy sidecar
+    depends_on:
+      ollama:
+        condition: service_healthy
+      socket-proxy:
+        condition: service_started
+    networks:
+      - lucky-net
+    # Usuário non-root (UID 1000)
+    user: "1000:1000"
+    # Recursos ajustados para suportar sandbox spawn
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 3G
+        reservations:
+          cpus: "0.5"
+          memory: 1G
+    # Log rotation
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Socket Proxy - acesso controlado ao Docker daemon para sandbox
+  # Usa tecnativa/docker-socket-proxy (read-only por padrão)
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: lucky-socket-proxy
+    restart: unless-stopped
+    environment:
+      # Apenas operações necessárias para sandbox
+      CONTAINERS: 1
+      IMAGES: 1
+      NETWORKS: 0
+      VOLUMES: 0
+      BUILD: 0
+      EXEC: 0
+      POST: 1
+      DELETE: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - lucky-net
+    user: "1000:1000"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 64M
+        reservations:
+          cpus: "0.05"
+          memory: 16M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  # Ollama - modelo local
+  ollama:
+    image: ollama/ollama:latest
+    container_name: lucky-ollama
+    restart: unless-stopped
+    environment:
+      - OLLAMA_HOST=0.0.0.0:11434
+      - OLLAMA_MODELS=/models
+    volumes:
+      - ollama-models:/models
+    ports:
+      - "11434:11434"
+    networks:
+      - lucky-net
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 8G
+        reservations:
+          cpus: "1"
+          memory: 4G
+    # Healthcheck para aguardar modelo estar pronto
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  lucky-home:
+  ollama-models:
+
+networks:
+  lucky-net:
+    driver: bridge

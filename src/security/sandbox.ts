@@ -62,7 +62,9 @@ export function resolveSandboxPath(rootPath: string, relativePath: string): stri
 
 /** Só considera a sandbox disponível se Docker e a imagem já existirem localmente. Não faz pull automático. */
 export function inspectSandboxCapability(image = DEFAULT_SANDBOX_IMAGE): SandboxCapability {
-  const result = spawnSync("docker", ["image", "inspect", image], {
+  const dockerHost = process.env.DOCKER_HOST;
+  const args = dockerHost ? ["-H", dockerHost, "image", "inspect", image] : ["image", "inspect", image];
+  const result = spawnSync("docker", args, {
     encoding: "utf8",
     timeout: 5_000,
     windowsHide: true,

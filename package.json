@@ -22,5 +22,9 @@
     "esbuild": "0.25.0",
     "postject": "1.0.0-alpha.6",
     "typescript": "^5.8.0"
+  },
+  "dependencies": {
+    "@types/graphql": "^14.2.3",
+    "graphql": "^17.1.0"
   }
 }

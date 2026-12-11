@@ -3,12 +3,40 @@ import path from "node:path";
 import type { Decision, Mode, Tool } from "../types.ts";
 
 const SHELL_META = /[;&|<>`$\n\r]/;
-const DENY_CMD = [
-  /\brm\b/i, /\bdel\b/i, /\brmdir\b/i, /\bformat\b/i, /\bshutdown\b/i, /\breg\b/i,
-  /\bchmod\b/i, /\bchown\b/i, /\bsudo\b/i, /\bpowershell\b/i, /\bcmd(\.exe)?\b/i,
-  /\bcurl\b/i, /\bwget\b/i, /\bssh\b/i,
+
+// Allow-list explícita de comandos permitidos (exatos, sem argumentos variáveis)
+const ALLOWED_COMMANDS = new Set([
+  "git status",
+  "git diff",
+  "git log --oneline -20",
+  "git log --oneline -10",
+  "git log --oneline -5",
+  "git log --oneline",
+  "npm test",
+  "npm run typecheck",
+  "npm run qa",
+  "npm run selftest",
+  "node --version",
+  "npm --version",
+]);
+
+// Arquivos sensíveis bloqueados para leitura
+const BLOCKED_READ = [
+  /^\.env($|\.)/,
+  /^id_rsa$/,
+  /^id_ed25519$/,
+  /\.pem$/,
+  /\.key$/,
+  /\.crt$/,
+  /\.p12$/,
+  /\.pfx$/,
+  /\.kdbx$/,
 ];
-const SAFE_CMD = [/^git (status|diff|log)$/, /^node --version$/];
+
+function isBlockedRead(relativePath: string): boolean {
+  const basename = path.basename(relativePath);
+  return BLOCKED_READ.some((pattern) => pattern.test(basename));
+}
 
 /** Resolve um caminho garantindo que ele fica dentro do workspace (inclusive via symlink). */
 export function resolveInside(workspace: string, p: string): string {
@@ -27,9 +55,8 @@ export function decideCommand(cmd: string): Decision {
   if (!c) return { action: "deny", reason: "Comando vazio" };
   if (c.includes("\0")) return { action: "deny", reason: "Caractere NUL não permitido" };
   if (SHELL_META.test(c)) return { action: "deny", reason: "Metacaracteres de shell não são permitidos" };
-  if (DENY_CMD.some((r) => r.test(c))) return { action: "deny", reason: "Comando na lista de bloqueio" };
-  if (SAFE_CMD.some((r) => r.test(c))) return { action: "allow" };
-  return { action: "ask", reason: "Comando fora da lista segura" };
+  if (ALLOWED_COMMANDS.has(c)) return { action: "allow" };
+  return { action: "ask", reason: "Comando não está na lista de permitidos" };
 }
 
 /** Decisão determinística: não depende do que o modelo "prometeu". */
@@ -39,6 +66,14 @@ export function decide(tool: Tool, args: Record<string, unknown>, mode: Mode, wo
     if (tool.name === "list_dir") resolveInside(workspace, String(args.path ?? "."));
   } catch (e) {
     return { action: "deny", reason: (e as Error).message };
+  }
+  if (tool.name === "read_file") {
+    const relativePath = String(args.path ?? "");
+    const fullPath = path.resolve(workspace, relativePath);
+    const rel = path.relative(workspace, fullPath);
+    if (!rel.startsWith("..") && isBlockedRead(rel)) {
+      return { action: "deny", reason: `Leitura de arquivo sensível bloqueada: ${rel}` };
+    }
   }
   if (tool.name === "run_command") {
     const c = decideCommand(String(args.command ?? ""));

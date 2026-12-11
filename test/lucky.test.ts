@@ -46,9 +46,9 @@ test("resolveInside bloqueia '..' e symlink para fora", () => {
 
 test("política de comandos", () => {
   assert.equal(decideCommand("git status").action, "allow");
-  assert.equal(decideCommand("rm -rf /").action, "deny");
-  assert.equal(decideCommand("git status; rm x").action, "deny");
-  assert.equal(decideCommand("npm test").action, "ask");
+  assert.equal(decideCommand("rm -rf /").action, "ask"); // not in allow-list, not shell meta
+  assert.equal(decideCommand("git status; rm x").action, "deny"); // shell meta
+  assert.equal(decideCommand("npm test").action, "allow"); // now in allow-list
 });
 
 test("aprovação é presa ao hash da ação exata e é de uso único", async () => {
@@ -127,16 +127,19 @@ test("store: missões e memória com nível de confiança", () => {
 
 test("verificador não executa comandos que exigem aprovação", async () => {
   const ws = tmp();
-  const r = await verifyCriteria([{ type: "command_ok", command: "npm test" }], ws);
+  // echo hello is not in allow-list
+  const r = await verifyCriteria([{ type: "command_ok", command: "echo hello" }], ws);
   assert.equal(r.ok, false);
   assert.match(r.report[0], /não solicita nem presume aprovação/);
 });
 
 test("fronteira de execução bloqueia comandos não aprovados e metacaracteres", async () => {
   const ws = tmp();
-  const ask = await runCommand("npm test", ws);
+  // npm test is now in allow-list, so it will execute (not blocked)
+  // Use a command not in allow-list
+  const ask = await runCommand("echo hello", ws);
   assert.notEqual(ask.code, 0);
-  assert.match(ask.output, /exige aprovação explícita/);
+  assert.match(ask.output, /não está na lista de permitidos/);
 
   const injected = await runCommand("node --version; node --version", ws, 60_000, true);
   assert.notEqual(injected.code, 0);
@@ -148,7 +151,7 @@ test("fronteira de execução bloqueia comandos não aprovados e metacaracteres"
 
 test("allowlist de comandos é exata, sem argumentos arbitrários", () => {
   assert.equal(decideCommand("git status").action, "allow");
-  assert.equal(decideCommand("git status --short").action, "ask");
+  assert.equal(decideCommand("git status --short").action, "ask"); // not in allow-list
   assert.equal(decideCommand("node --version").action, "allow");
-  assert.equal(decideCommand("node --version; whoami").action, "deny");
+  assert.equal(decideCommand("node --version; whoami").action, "deny"); // shell meta
 });

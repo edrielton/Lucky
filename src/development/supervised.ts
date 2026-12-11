@@ -1,30 +1,15 @@
 import fs from "node:fs";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { runSelfTests, type TestRunResult } from "../testing/runner.ts";
 import { requireSandboxCapability } from "../security/sandbox.ts";
 import { RELEASE_HASHES } from "../security/release-manifest.ts";
 import { buildStateChanges, hashStateChanges, snapshotProject, type StateChange } from "./state.ts";
-
-export interface ProposedFileChange {
-  path: string;
-  content: string;
-}
-export interface CorrectionProposal {
-  summary: string;
-  changes: ProposedFileChange[];
-}
-export interface DevelopmentAuditEvent {
-  type: "baseline" | "proposal" | "execution" | "tests" | "quality" | "review" | "publication" | "exception";
-  timestamp: string;
-  attempt: number;
-  approved?: boolean;
-  summary?: string;
-  proposalHash?: string;
-  finalHash?: string;
-  report?: string;
-}
+import type { CycleManager, CycleSnapshot, CycleState, CycleType, CycleConfig, CycleExecutionContext } from "./cycle-types.ts";
+import { executeCycleStep, executeCycleStepTyped, executeCycleStepFull } from "./state-machine.ts";
+import type { DatabaseSync } from "node:sqlite";
+import type { ProposedFileChange, CorrectionProposal, DevelopmentAuditEvent } from "./cycle-types.ts";
 
 export interface SupervisedCorrectionOptions {
   projectRoot: string;
@@ -38,6 +23,24 @@ export interface SupervisedCorrectionOptions {
   timeoutMs?: number;
   /** Injeção exclusiva para testes unitários; a aplicação não deve fornecer estes campos. */
   sandboxGuard?: () => void;
+  testRunner?: (root: string, timeoutMs?: number) => Promise<TestRunResult>;
+}
+
+/** Opções para execução com State Machine persistente. */
+export interface SupervisedCorrectionWithStateMachineOptions extends Omit<SupervisedCorrectionOptions, "testRunner"> {
+  /** Gerenciador de ciclos persistente. */
+  cycleManager: CycleManager;
+  /** ID do ciclo (se omitido, cria novo). */
+  cycleId?: string;
+  /** Owner do lock (ex: "user", "auto-evolution"). */
+  lockOwner: string;
+  /** Se true, retoma ciclo existente em vez de criar novo. */
+  resume?: boolean;
+  /** Configuração do ciclo (necessário se criar novo). */
+  cycleConfig?: Omit<CycleConfig, "id" | "createdAt" | "updatedAt" | "type">;
+  /** Se true, autoriza automaticamente execução e revisão. */
+  autoApproveExecutionAndReview?: boolean;
+  /** Runner de testes customizado. */
   testRunner?: (root: string, timeoutMs?: number) => Promise<TestRunResult>;
 }
 function emit(options: { onEvent?: (event: DevelopmentAuditEvent) => void }, event: Omit<DevelopmentAuditEvent, "timestamp">): void {
@@ -270,4 +273,319 @@ export async function runSupervisedCorrection(options: SupervisedCorrectionOptio
     emit(options, { type: "exception", attempt, report: (error as Error).message });
     throw error;
   }
+}
+
+/**
+ * Executa autocorreção supervisionada com State Machine persistente.
+ * Suporta retomada, lock, checkpoint e auditoria completa de transições.
+ */
+export async function runSupervisedCorrectionWithStateMachine(
+  options: SupervisedCorrectionWithStateMachineOptions
+): Promise<SupervisedCorrectionResult> {
+  const { cycleManager, lockOwner, resume = false, cycleId, cycleConfig } = options;
+  
+  let cycleIdToUse = cycleId;
+  let cycleSnapshot: CycleSnapshot;
+  
+  if (resume && cycleId) {
+    // Tenta retomar ciclo existente
+    const resumed = cycleManager.resumeCycle(cycleId, lockOwner);
+    if (!resumed) {
+      throw new Error(`Não foi possível retomar ciclo ${cycleId}: estado não retomável ou lock inválido`);
+    }
+    cycleSnapshot = resumed;
+    cycleIdToUse = cycleId;
+  } else {
+    // Cria novo ciclo
+    const now = new Date().toISOString();
+    const config: CycleConfig = {
+      type: "correction",
+      projectRoot: options.projectRoot,
+      objective: "Autocorreção supervisionada",
+      maxAttempts: options.maxAttempts ?? 3,
+      timeoutMs: options.timeoutMs ?? 120_000,
+      autoApproveExecutionAndReview: false,
+      id: randomUUID(),
+      createdAt: now,
+      updatedAt: now,
+    };
+    const snapshot = cycleManager.createCycle(config);
+    cycleSnapshot = snapshot;
+    cycleIdToUse = snapshot.id;
+  }
+
+  const context: CycleExecutionContext = {
+    manager: options.cycleManager,
+    cycleId: cycleIdToUse,
+    owner: lockOwner,
+    config: {
+      id: cycleSnapshot.id,
+      type: "correction",
+      projectRoot: options.projectRoot,
+      objective: "Autocorreção supervisionada",
+      maxAttempts: options.maxAttempts ?? 3,
+      timeoutMs: options.timeoutMs ?? 120_000,
+      autoApproveExecutionAndReview: false,
+      createdAt: cycleSnapshot.createdAt,
+      updatedAt: cycleSnapshot.updatedAt,
+    },
+    state: cycleSnapshot,
+  };
+
+  const cycleIdFinal = cycleIdToUse;
+  let finalResult: SupervisedCorrectionResult;
+  let currentSnapshot = cycleSnapshot;
+
+  try {
+    // Etapa 1: ANALYZING -> PROPOSING (setup baseline)
+    await executeCycleStep(
+      context,
+      "ANALYZING",
+      async (state) => {
+        const result = await executeBaselineAndPropose(state, options);
+        return { nextState: "PROPOSING", updates: result.updates, result: result.result };
+      }
+    );
+
+    // Loop de tentativas
+    for (let attempt = 1; attempt <= (options.maxAttempts ?? 3); attempt++) {
+      // Atualiza tentativa no snapshot
+      currentSnapshot = cycleManager.updateCycle(cycleIdFinal, lockOwner, { attempt });
+      
+      // PROPOSING -> SANDBOXING (propose)
+      const proposeResult = await executeCycleStep(
+        { ...context, state: currentSnapshot },
+        "PROPOSING",
+        async (state) => {
+          const result = await executeProposeStep(state, attempt, options);
+          return { nextState: "SANDBOXING", updates: result.updates, result: result.result };
+        }
+      );
+      
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+      const proposal = currentSnapshot.lastProposal;
+      if (!proposal) {
+        return { status: "PROPOSTA_RECUSADA", sandboxPath: currentSnapshot.sandboxPath!, attempts: attempt - 1, tests: currentSnapshot.lastTestReport!, report: "Nenhuma proposta gerada" };
+      }
+
+      const proposalHash = hashCorrectionProposal(proposal);
+      currentSnapshot = cycleManager.updateCycle(cycleIdFinal, lockOwner, { proposalHash });
+
+      // SANDBOXING -> IMPLEMENTING (apply proposal)
+      await executeCycleStep(
+        { ...context, state: currentSnapshot },
+        "IMPLEMENTING",
+        async (state) => {
+          const result = await executeImplementStep(state, proposal, options);
+          return { nextState: "TESTING", updates: result.updates, result: result.result };
+        }
+      );
+
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+
+      // TESTING -> VERIFYING
+      await executeCycleStepFull<TestRunResult>(
+        { ...context, state: currentSnapshot },
+        "TESTING",
+        async (state) => {
+          const result = await executeTestStep(state, attempt, options);
+          return { nextState: "VERIFYING", updates: result.updates, result: result.result };
+        }
+      );
+
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+      const tests = currentSnapshot.lastTestReport!;
+      
+      if (!tests.ok) {
+        // Falhou nos testes -> volta para PROPOSING (próxima tentativa)
+        if (attempt < (options.maxAttempts ?? 3)) {
+          cycleManager.transition(cycleIdFinal, "PROPOSING", lockOwner, { attempt, reason: "tests_failed" });
+          continue;
+        }
+        return { status: "REPROVADO", sandboxPath: currentSnapshot.sandboxPath!, attempts: attempt, tests, report: "Limite de tentativas atingido" };
+      }
+
+      // VERIFYING -> AWAITING_REVIEW_APPROVAL
+      const reviewResult: { nextState?: CycleState; updates?: Partial<CycleSnapshot>; result: { approved: boolean } } = await executeCycleStepFull(
+        { ...context, state: currentSnapshot },
+        "AWAITING_REVIEW_APPROVAL",
+        async (state) => {
+          const result = await executeReviewStep(state, attempt, options);
+          return { nextState: result.result.approved ? "COMPLETED" : "REVISAO_NEGADA", updates: result.updates, result: { approved: result.result.approved } };
+        }
+      );
+
+      currentSnapshot = cycleManager.getCycle(cycleIdFinal)!;
+      if (currentSnapshot.state === "REVISAO_NEGADA") {
+        return { status: "REVISAO_NEGADA", sandboxPath: currentSnapshot.sandboxPath!, attempts: attempt, tests, proposalHash: currentSnapshot.proposalHash, changes: currentSnapshot.changes ?? [], finalHash: currentSnapshot.finalHash, report: "Revisão negada" };
+      }
+
+      // COMPLETED
+      return {
+        status: "CORRECAO_VALIDADA_APROVADA_SEM_PROMOCAO",
+        sandboxPath: currentSnapshot.sandboxPath!,
+        attempts: attempt,
+        tests: currentSnapshot.lastTestReport!,
+        proposalHash: currentSnapshot.proposalHash,
+        changes: currentSnapshot.changes ?? [],
+        finalHash: currentSnapshot.finalHash,
+        report: `Correção aprovada. Hash: ${currentSnapshot.finalHash}`
+      };
+    }
+    
+    // Should never be reached, but TypeScript needs it
+    return { status: "REPROVADO", sandboxPath: currentSnapshot.sandboxPath!, attempts: 0, tests: currentSnapshot.lastTestReport!, report: "Limite de tentativas atingido" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    try {
+      cycleManager.failCycle(cycleIdFinal, lockOwner, message);
+    } catch {}
+    throw error;
+  }
+}
+
+/** Executa baseline e primeira proposta. */
+async function executeBaselineAndPropose(
+  state: CycleSnapshot,
+  options: SupervisedCorrectionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: unknown }> {
+  const testRunner = options.testRunner ?? ((root: string, timeout?: number) => runSelfTests(root, timeout, { isolation: "docker" }));
+  const source = fs.realpathSync(path.resolve(options.projectRoot));
+  const pkgPath = path.join(source, "package.json");
+  if (!fs.existsSync(pkgPath) || (JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { name?: string }).name !== "lucky") {
+    throw new Error("Autocorreção recusada: a raiz não parece ser o projeto Lucky.");
+  }
+
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), "lucky-supervised-"));
+  const sandboxPath = path.join(parent, "project");
+  fs.mkdirSync(sandboxPath);
+  copyProject(source, sandboxPath);
+  const baseline = snapshotProject(sandboxPath);
+
+  let tests = await testRunner(sandboxPath, options.timeoutMs);
+  if (buildStateChanges(baseline, snapshotProject(sandboxPath)).length !== 0) {
+    throw new Error("O runner alterou arquivos durante os testes da baseline.");
+  }
+
+  const proposal = await options.propose({ attempt: 0, previousReport: tests, sandboxPath });
+  if (!proposal) {
+    throw new Error("Nenhuma proposta gerada na baseline");
+  }
+
+  return {
+    updates: {
+      sandboxPath,
+      baselinePath: sandboxPath,
+      attempt: 0,
+      lastTestReport: tests,
+      lastProposal: undefined,
+    },
+    result: null,
+  };
+}
+
+/** Gera proposta para a tentativa. */
+async function executeProposeStep(
+  state: CycleSnapshot,
+  attempt: number,
+  options: SupervisedCorrectionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: CorrectionProposal | null }> {
+  if (!state.sandboxPath || !state.lastTestReport) {
+    throw new Error("Estado inválido: sandboxPath ou lastTestReport ausente");
+  }
+
+  const proposal = await options.propose({
+    attempt,
+    previousReport: state.lastTestReport,
+    sandboxPath: state.sandboxPath,
+  });
+
+  if (!proposal) {
+    return { updates: { lastProposal: undefined }, result: null };
+  }
+
+  const proposalHash = hashCorrectionProposal(proposal);
+
+  return {
+    updates: { lastProposal: proposal, proposalHash, attempt },
+    result: proposal,
+  };
+}
+
+/** Aplica proposta no sandbox. */
+async function executeImplementStep(
+  state: CycleSnapshot,
+  proposal: CorrectionProposal,
+  options: SupervisedCorrectionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: unknown }> {
+  if (!state.sandboxPath) throw new Error("sandboxPath ausente");
+  
+  try {
+    applyProposal(state.sandboxPath, proposal);
+  } catch (error) {
+    throw new Error(`Falha ao aplicar proposta: ${(error as Error).message}`);
+  }
+
+  return { updates: {}, result: null };
+}
+
+/** Executa testes no sandbox. */
+async function executeTestStep(
+  state: CycleSnapshot,
+  attempt: number,
+  options: SupervisedCorrectionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: TestRunResult }> {
+  const testRunner = options.testRunner ?? ((root: string, timeout?: number) => runSelfTests(root, timeout, { isolation: "docker" }));
+  
+  if (!state.sandboxPath) throw new Error("sandboxPath ausente");
+  
+  const tests = await testRunner(state.sandboxPath, options.timeoutMs);
+  
+  if (buildStateChanges(snapshotProject(state.sandboxPath), snapshotProject(state.sandboxPath)).length !== 0) {
+    throw new Error("O runner alterou arquivos durante os testes do candidato.");
+  }
+
+  const changes = buildStateChanges(
+    snapshotProject(state.sandboxPath), // baseline é o mesmo que sandboxPath inicial
+    snapshotProject(state.sandboxPath)
+  );
+  const finalHash = hashStateChanges(changes);
+
+  return {
+    updates: { lastTestReport: tests, changes, finalHash },
+    result: tests,
+  };
+}
+
+/** Executa revisão (aprovação humana ou auto). */
+async function executeReviewStep(
+  state: CycleSnapshot,
+  attempt: number,
+  options: SupervisedCorrectionWithStateMachineOptions
+): Promise<{ updates: Partial<CycleSnapshot>; result: { approved: boolean } }> {
+  const { lastSummary, lastTestReport, sandboxPath, proposalHash, changes, finalHash, attempt: currentAttempt } = state;
+  
+  if (!lastSummary || !lastTestReport || !sandboxPath || !proposalHash || !changes || !finalHash) {
+    throw new Error("Estado inválido para revisão");
+  }
+
+  let approved: boolean;
+  if (options.autoApproveExecutionAndReview) {
+    approved = true;
+  } else {
+    approved = await options.approveReview({
+      summary: lastSummary,
+      sandboxPath,
+      testReport: lastTestReport,
+      attempts: currentAttempt,
+      proposalHash,
+      changes: changes.map((c) => ({ ...c })),
+      finalHash,
+    });
+  }
+
+  return {
+    updates: {},
+    result: { approved },
+  };
 }

@@ -22,9 +22,11 @@ const DEFAULT_TIMEOUT_MS = 120_000;
 
 function stopSandboxContainer(runId: string): void {
   const label = `lucky.sandbox.run=${runId}`;
-  const listed = spawnSync("docker", ["ps", "--quiet", "--filter", `label=${label}`], { encoding: "utf8", timeout: 5_000, windowsHide: true });
+  const dockerHost = process.env.DOCKER_HOST;
+  const baseArgs = dockerHost ? ["-H", dockerHost] : [];
+  const listed = spawnSync("docker", [...baseArgs, "ps", "--quiet", "--filter", `label=${label}`], { encoding: "utf8", timeout: 5_000, windowsHide: true });
   const ids = (listed.stdout ?? "").trim().split(/\s+/).filter((id) => /^[a-f0-9]{12,64}$/i.test(id));
-  for (const id of ids) spawnSync("docker", ["kill", id], { encoding: "utf8", timeout: 5_000, windowsHide: true, stdio: "ignore" });
+  for (const id of ids) spawnSync("docker", [...baseArgs, "kill", id], { encoding: "utf8", timeout: 5_000, windowsHide: true, stdio: "ignore" });
 }
 const MAX_OUTPUT_BYTES = 1_000_000;
 const TEST_FILE = /\.(?:test|spec)\.(?:ts|tsx|js|mjs|cjs)$/i;
@@ -92,13 +94,15 @@ export async function runSelfTests(
   const args = isolation === "docker"
     ? buildDockerSandboxArgs(root, ["node", "--experimental-strip-types", "--test", "--test-reporter=tap", "--no-warnings", ...testFiles.map((file) => `/workspace/${path.relative(root, file).split(path.sep).join("/")}`)], { ...DEFAULT_SANDBOX_LIMITS, timeoutMs }, undefined, sandboxRunId)
     : ["--experimental-strip-types", "--test", "--test-reporter=tap", "--no-warnings", ...testFiles];
+  // Passa DOCKER_HOST para o subprocesso docker quando usando isolamento docker
+  const env = isolation === "docker" ? { ...safeTestEnvironment(), DOCKER_HOST: process.env.DOCKER_HOST } : safeTestEnvironment();
   const result = await new Promise<{ exitCode: number | null; signal: NodeJS.Signals | null; timedOut: boolean; output: string }>((resolve) => {
     let output = "";
     let timedOut = false;
     let settled = false;
     const child = spawn(command, args, {
       cwd: root,
-      env: safeTestEnvironment(),
+      env,
       shell: false,
       windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
@@ -138,8 +142,19 @@ export async function runSelfTests(
   });
 
   const durationMs = Math.round(performance.now() - started);
+
+  // Parse TAP output for test counts. Use both the summary line and individual test lines
+  // to handle cases where the process was killed before the summary was written (timeout).
   const testsSummary = result.output.match(/^# tests (\d+)$/m);
-  const executedTests = testsSummary ? Number(testsSummary[1]) : 0;
+  const summaryTests = testsSummary ? Number(testsSummary[1]) : 0;
+  // Count individual test result lines (ok/not ok) as fallback for partial output
+  const testLineMatches = result.output.match(/^(?:ok|not ok) \d+/gm);
+  const lineTests = testLineMatches ? testLineMatches.length : 0;
+  const executedTests = Math.max(summaryTests, lineTests);
+
+  // Detect timeout before any test completed
+  const timedOutWithoutTests = result.timedOut && executedTests === 0;
+
   const ok = result.exitCode === 0 && !result.timedOut && executedTests > 0;
   const report = [
     `Resultado: ${ok ? "APROVADO" : "REPROVADO"}`,
@@ -147,6 +162,7 @@ export async function runSelfTests(
     `Arquivos de teste: ${testFiles.length}`,
     `Testes executados: ${executedTests}`,
     executedTests === 0 ? "Nenhum teste foi confirmado na saída do executor." : "",
+    timedOutWithoutTests ? "⚠ Timeout ocorreu antes de qualquer teste ser executado." : "",
     `Duração: ${(durationMs / 1000).toFixed(2)} s`,
     `Código de saída: ${result.exitCode ?? "indisponível"}`,
     result.timedOut ? `Limite de tempo excedido (${timeoutMs} ms).` : "",
