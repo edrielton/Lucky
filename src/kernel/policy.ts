@@ -4,8 +4,8 @@ import type { Decision, Mode, Tool } from "../types.ts";
 
 const SHELL_META = /[;&|<>`$\n\r]/;
 
-// Allow-list explícita de comandos permitidos (exatos, sem argumentos variáveis)
-const ALLOWED_COMMANDS = new Set([
+// Allow-list padrão de comandos permitidos (exatos, sem argumentos variáveis)
+const DEFAULT_ALLOWED_COMMANDS = [
   "git status",
   "git diff",
   "git log --oneline -20",
@@ -18,7 +18,19 @@ const ALLOWED_COMMANDS = new Set([
   "npm run selftest",
   "node --version",
   "npm --version",
-]);
+];
+
+// Carrega allow-list de LUCKY_ALLOWED_COMMANDS (newline-separated) ou usa padrão
+function loadAllowedCommands(): Set<string> {
+  const env = process.env.LUCKY_ALLOWED_COMMANDS;
+  if (env && env.trim()) {
+    const custom = env.split(/\r?\n/).map(c => c.trim()).filter(c => c.length > 0);
+    if (custom.length > 0) return new Set(custom);
+  }
+  return new Set(DEFAULT_ALLOWED_COMMANDS);
+}
+
+const ALLOWED_COMMANDS = loadAllowedCommands();
 
 // Arquivos sensíveis bloqueados para leitura
 const BLOCKED_READ = [

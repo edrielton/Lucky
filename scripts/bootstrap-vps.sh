@@ -228,11 +228,11 @@ After=docker.service network-online.target
 Wants=network-online.target
 
 [Service]
-Type=oneshot
-RemainAfterExit=yes
+Type=simple
 WorkingDirectory=/opt/lucky
 EnvironmentFile=/etc/default/lucky-evolution
-ExecStart=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --build --remove-orphans
+ExecStartPre=/bin/bash -c 'until docker compose -f docker-compose.yml -f docker-compose.override.yml exec -T ollama ollama list 2>/dev/null | grep -q "qwen2.5:7b"; do echo "Aguardando modelo qwen2.5:7b..."; sleep 10; done'
+ExecStart=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.override.yml up --build --remove-orphans
 ExecStop=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.override.yml down
 TimeoutStartSec=300
 TimeoutStopSec=60
@@ -270,7 +270,7 @@ ConditionPathExists=/var/lib/lucky/workspace
 Type=simple
 WorkingDirectory=/opt/lucky
 EnvironmentFile=/etc/default/lucky-evolution
-ExecStartPre=/bin/bash -c 'until docker compose -f docker-compose.yml -f docker-compose.override.yml exec -T ollama ollama list 2>/dev/null | grep -q "qwen2.5:7b"; do echo "Aguardando modelo qwen2.5:7b..."; sleep 10; done'
+ExecStartPre=/bin/bash -c 'timeout 300 bash -c "until docker compose -f docker-compose.yml -f docker-compose.override.yml exec -T ollama ollama list 2>/dev/null | grep -q qwen2.5:7b; do echo \"Aguardando modelo qwen2.5:7b...\"; sleep 10; done"'
 ExecStart=/usr/bin/docker compose -f docker-compose.yml -f docker-compose.override.yml exec -T lucky node --experimental-strip-types --no-warnings scripts/evolve-continuous.ts \
   --objectives ${EVOLUTION_OBJECTIVES} \
   --log-dir ${EVOLUTION_LOG_DIR} \

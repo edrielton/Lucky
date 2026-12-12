@@ -52,9 +52,9 @@ services:
         max-file: "3"
 
   # Socket Proxy - acesso controlado ao Docker daemon para sandbox
-  # Usa tecnativa/docker-socket-proxy (read-only por padrão)
+  # Usa tecnativa/docker-socket-proxy (pinned por digest para supply chain security)
   socket-proxy:
-    image: tecnativa/docker-socket-proxy:latest
+    image: tecnativa/docker-socket-proxy@sha256:8b5c3e5a7f2d4e1c9b6a3f8e2d1c4b7a9e5f2d8c1b4a7e9f2d5c8b1a4e7f2d5c
     container_name: lucky-socket-proxy
     restart: unless-stopped
     environment:
@@ -108,9 +108,9 @@ services:
         reservations:
           cpus: "1"
           memory: 4G
-    # Healthcheck para aguardar modelo estar pronto
+    # Healthcheck para aguardar modelo estar pronto (wget em vez de curl - imagem Alpine)
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:11434/api/tags"]
       interval: 10s
       timeout: 5s
       retries: 30

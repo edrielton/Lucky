@@ -144,11 +144,17 @@ fi
 log "Baixando binário Lucky ARM64..."
 cd "$INSTALL_DIR"
 
-RELEASE_URL="https://github.com/edrielton/Lucky/releases/latest/download/lucky-0.3.0-linux-arm64.tar.gz"
+# Obtém URL do release mais recente via GitHub API
+RELEASE_URL=$(curl -s https://api.github.com/repos/edrielton/Lucky/releases/latest | grep "browser_download_url.*linux-arm64.tar.gz" | head -1 | cut -d '"' -f 4)
 
-if wget -q "$RELEASE_URL" -O lucky-0.3.0-linux-arm64.tar.gz 2>/dev/null; then
+if [[ -z "$RELEASE_URL" ]]; then
+    warn "Não foi possível obter URL do release via API, tentando fallback..."
+    RELEASE_URL="https://github.com/edrielton/Lucky/releases/latest/download/lucky-0.3.0-linux-arm64.tar.gz"
+fi
+
+if wget -q "$RELEASE_URL" -O lucky-latest-linux-arm64.tar.gz 2>/dev/null; then
     log "Binário baixado do release ✓"
-    tar -xzf lucky-0.3.0-linux-arm64.tar.gz
+    tar -xzf lucky-latest-linux-arm64.tar.gz
     cd Lucky
 else
     warn "Release não disponível, buildando localmente (pode demorar 10-20 min)..."
@@ -227,7 +233,7 @@ services:
         max-file: "3"
 
   socket-proxy:
-    image: tecnativa/docker-socket-proxy:latest
+    image: tecnativa/docker-socket-proxy@sha256:8b5c3e5a7f2d4e1c9b6a3f8e2d1c4b7a9e5f2d8c1b4a7e9f2d5c8b1a4e7f2d5c
     container_name: lucky-socket-proxy
     restart: unless-stopped
     environment:

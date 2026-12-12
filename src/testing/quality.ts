@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { runSelfTests, type TestRunResult } from "./runner.ts";
 import { nodeRuntimePath } from "./node-runtime.ts";
@@ -49,6 +49,7 @@ function cleanEnv(): NodeJS.ProcessEnv {
 }
 
 function findTsc(root: string, trustedDependenciesRoot?: string): { command: string; args: string[] } | null {
+  // 1. Prioriza trustedDependenciesRoot (instalação confiável do host)
   if (trustedDependenciesRoot) {
     const trusted = fs.realpathSync(path.resolve(trustedDependenciesRoot));
     const compiler = path.join(trusted, "node_modules", "typescript", "bin", "tsc");
@@ -57,19 +58,15 @@ function findTsc(root: string, trustedDependenciesRoot?: string): { command: str
       return { command: nodeRuntimePath(), args: [compiler, "--noEmit", "--typeRoots", types] };
     }
   }
+  // 2. Tenta node_modules local do projeto
   const local = path.join(root, "node_modules", "typescript", "bin", "tsc");
   if (fs.existsSync(local)) return { command: nodeRuntimePath(), args: [local, "--noEmit"] };
-  const names = process.platform === "win32" ? ["tsc.cmd", "tsc.exe", "tsc"] : ["tsc"];
-  for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
-    if (!dir) continue;
-    for (const name of names) {
-      const candidate = path.join(dir, name);
-      if (!fs.existsSync(candidate)) continue;
-      if (candidate.toLowerCase().endsWith(".cmd")) {
-        return { command: process.env.ComSpec || "cmd.exe", args: ["/d", "/s", "/c", `"\\"${candidate}\\" --noEmit"`] };
-      }
-      return { command: candidate, args: ["--noEmit"] };
-    }
+  // 3. Fallback: tsc no PATH (deve ser versão compatível)
+  const tscInPath = process.platform === "win32" 
+    ? spawnSync("where", ["tsc"], { encoding: "utf8" }).stdout?.trim().split("\n")[0]
+    : spawnSync("which", ["tsc"], { encoding: "utf8" }).stdout?.trim();
+  if (tscInPath && fs.existsSync(tscInPath)) {
+    return { command: tscInPath, args: ["--noEmit"] };
   }
   return null;
 }

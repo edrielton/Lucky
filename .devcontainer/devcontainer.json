@@ -57,9 +57,7 @@
     "TZ": "UTC"
   },
   "runArgs": [
-    "--cap-add=SYS_RESOURCE",
-    "--cap-add=CAP_DAC_OVERRIDE",
-    "--security-opt=seccomp=unconfined"
+    "--cap-add=SYS_RESOURCE"
   ],
   "mounts": [
     "source=lucky-home,target=/home/vscode/.lucky,type=volume",

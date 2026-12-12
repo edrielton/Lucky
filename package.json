@@ -14,6 +14,7 @@
     "bridge": "node --experimental-strip-types --no-warnings src/bridge/server.ts",
     "qa": "node --experimental-strip-types --no-warnings src/testing/quality-cli.ts",
     "verify:integrity": "node --experimental-strip-types --no-warnings scripts/verify-integrity.ts",
+    "verify:integrity:ci": "node --experimental-strip-types --no-warnings scripts/verify-integrity.ts && echo 'INTEGRITY_OK'",
     "build:executable": "node --experimental-strip-types --no-warnings scripts/build-executable.ts",
     "smoke:executable": "node --experimental-strip-types --no-warnings scripts/smoke-executable.ts"
   },

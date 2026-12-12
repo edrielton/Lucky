@@ -63,9 +63,11 @@ const runtime = path.join(releaseRoot, "dist", "node");
 fs.copyFileSync(process.execPath, runtime);
 fs.chmodSync(runtime, 0o755);
 
-for (const dependency of ["typescript", "@types", "undici-types"]) {
-  fs.cpSync(path.join(root, "node_modules", dependency), path.join(releaseRoot, "node_modules", dependency), { recursive: true });
-}
+/* 
+  SEA já inclui o runtime e dependências bundladas.
+  Não copiamos node_modules para reduzir tamanho do release (~150MB economizados).
+  Se precisar de TypeScript no runtime, use a instalação confiável do host via trustedDependenciesRoot.
+*/
 
 for (const file of ["package.json", "package-lock.json", "tsconfig.json", "README.md"]) {
   fs.copyFileSync(path.join(root, file), path.join(releaseRoot, file));

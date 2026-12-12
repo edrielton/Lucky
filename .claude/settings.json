@@ -1,0 +1,9 @@
+{
+  "enabledPlugins": {
+    "sentry@anthropic-plugin-directory": true,
+    "playwright@anthropic-plugin-directory": true,
+    "gitlab@anthropic-plugin-directory": true,
+    "sonarqube@claude-plugins-official": true,
+    "github@anthropic-plugin-directory": true
+  }
+}

@@ -1,0 +1,37 @@
+#!/usr/bin/expect -f
+set timeout 600
+set iso [lindex $argv 0]
+set disk [lindex $argv 1]
+log_user 1
+spawn qemu-system-aarch64 -machine virt,accel=tcg -cpu cortex-a57 -smp 1 -m 768M \
+  -bios /usr/share/AAVMF/AAVMF_CODE.fd \
+  -drive file=$disk,if=virtio,format=qcow2 \
+  -cdrom $iso -boot d -nic user,model=virtio-net-pci \
+  -display none -serial stdio -no-reboot
+expect {
+  "localhost login:" { send "root\r" }
+  timeout { puts stderr "Timed out waiting for Alpine login"; exit 1 }
+  eof { puts stderr "VM exited before login"; exit 1 }
+}
+expect {
+  "localhost:~#" {}
+  timeout { puts stderr "Timed out waiting for root shell"; exit 1 }
+}
+send -- "printf '%s\\n' 'KEYMAPOPTS=\"us us\"' 'HOSTNAMEOPTS=\"-n lucky-spike\"' 'INTERFACESOPTS=\"auto lo' 'iface lo inet loopback' '' 'auto eth0' 'iface eth0 inet dhcp\"' 'DNSOPTS=\"-d lan 10.0.2.3\"' 'TIMEZONEOPTS=\"-z UTC\"' 'PROXYOPTS=\"none\"' 'APKREPOSOPTS=\"-1\"' 'SSHDOPTS=\"-c none\"' 'NTPOPTS=\"-c none\"' 'DISKOPTS=\"-m sys /dev/vda\"' 'LBUOPTS=\"none\"' 'APKCACHEOPTS=\"none\"' > /tmp/answers\r"
+expect "localhost:~#"
+send -- "setup-alpine -f /tmp/answers\r"
+expect {
+  "New password:" { send "lucky-spike\r"; exp_continue }
+  "Retype password:" { send "lucky-spike\r"; exp_continue }
+  -re {Erase.*\[y/N\]} { send "y\r"; exp_continue }
+  -re {Installation is complete.*} {
+    expect "lucky-spike:~#"
+    send -- "poweroff\r"
+  }
+  timeout { puts stderr "Timed out during Alpine installation"; exit 1 }
+  eof { puts stderr "VM exited during installation"; exit 1 }
+}
+expect {
+  eof {}
+  timeout { puts stderr "Timed out waiting for VM shutdown"; exit 1 }
+}
