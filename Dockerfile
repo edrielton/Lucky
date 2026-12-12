@@ -20,6 +20,7 @@ RUN npm ci
 COPY src ./src
 COPY test ./test
 COPY scripts ./scripts
+COPY pc-extension ./pc-extension
 COPY README.md ./
 COPY tsconfig.json ./
 COPY sea-config.json ./
