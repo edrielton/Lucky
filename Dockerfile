@@ -19,6 +19,7 @@ RUN npm ci --omit=dev
 # Código fonte
 COPY src ./src
 COPY test ./test
+COPY scripts ./scripts
 COPY tsconfig.json ./
 COPY sea-config.json ./
 
