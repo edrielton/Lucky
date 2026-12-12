@@ -217,7 +217,7 @@ services:
         condition: service_started
     networks:
       - lucky-net
-    user: "1000:1000"
+    user: "1001:1001"
     deploy:
       resources:
         limits:
@@ -249,7 +249,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - lucky-net
-    user: "1000:1000"
+    user: "1001:1001"
     deploy:
       resources:
         limits:
