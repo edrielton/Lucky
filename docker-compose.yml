@@ -33,8 +33,8 @@ services:
         condition: service_started
     networks:
       - lucky-net
-    # Usuário non-root (UID 1001 para evitar conflito com usuário 'node' da imagem base)
-    user: "1001:1001"
+    # Usuário non-root (UID 1000 = usuário 'node' da imagem base)
+    user: "1000:1000"
     # Recursos ajustados para suportar sandbox spawn
     deploy:
       resources:

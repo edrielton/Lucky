@@ -37,15 +37,6 @@ LABEL maintainer="Lucky Team"
 LABEL description="Lucky - Núcleo local de autodesenvolvimento supervisionado"
 LABEL version="0.3.0"
 
-# Instala shadow para addgroup/adduser (não vem no node:alpine base)
-RUN apk add --no-cache shadow
-
-# Cache bust: 2026-12-12-6
-RUN echo "cache bust 2026-12-12-6"
-
-# Usuário não-root (UID/GID 1001 para evitar conflito com usuário 'node' da imagem base)
-RUN addgroup -g 1001 -S lucky && adduser -u 1001 -S -D -G lucky lucky
-
 # Diretórios de trabalho
 WORKDIR /app
 
@@ -54,11 +45,9 @@ COPY --from=builder /app/dist/lucky-sea.cjs /app/lucky
 COPY --from=builder /app/dist/sea-prep.blob /app/sea-prep.blob
 COPY --from=builder /app/dist/release/Lucky/pc-extension /app/pc-extension
 
-# Permissões
-RUN chown -R lucky:lucky /app
-
-# Usuário não-root
-USER lucky
+# Usa usuário 'node' existente (UID 1000) da imagem base node:alpine
+# Não precisa criar usuário nem instalar shadow
+USER node
 
 # Variáveis de ambiente padrão
 ENV LUCKY_PROVIDER=ollama \
