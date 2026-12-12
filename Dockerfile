@@ -4,11 +4,14 @@
 # =====================================================================
 # STAGE 1: Build
 # =====================================================================
-# Cache bust: 2026-12-12-6
-ARG BUILD_CACHE_BUST=6
+# Cache bust: 2026-12-12-7
+ARG BUILD_CACHE_BUST=7
 FROM node:22.18-alpine AS builder
 
 WORKDIR /app
+
+# Cache bust - forces cache invalidation
+RUN echo "BUILD_CACHE_BUST=7"
 
 # Dependências de build
 RUN apk add --no-cache python3 make g++ linux-headers
