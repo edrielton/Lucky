@@ -40,6 +40,9 @@ LABEL version="0.3.0"
 # Instala shadow para addgroup/adduser (não vem no node:alpine base)
 RUN apk add --no-cache shadow
 
+# Cache bust: 2026-12-12-6
+RUN echo "cache bust 2026-12-12-6"
+
 # Usuário não-root (UID/GID 1001 para evitar conflito com usuário 'node' da imagem base)
 RUN addgroup -g 1001 -S lucky && adduser -u 1001 -S -D -G lucky lucky
 
