@@ -28,7 +28,8 @@ RUN npm run build:executable
 # =====================================================================
 # STAGE 2: Runtime
 # =====================================================================
-# Cache bust: 2026-12-12-4
+# Cache bust: 2026-12-12-5
+ARG CACHE_BUST=5
 FROM node:22.18-alpine AS runtime
 
 # Metadados
