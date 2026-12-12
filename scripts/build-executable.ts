@@ -82,7 +82,7 @@ for (const directory of ["src", "test", "pc-extension", "bin"]) {
 // Nome do arquivo inclui plataforma/arch para rastreabilidade
 const platformTag = `${platform}-${arch}`;
 const archive = path.join(dist, `lucky-0.3.0-${platformTag}.tar.gz`);
-run("tar", ["--sort=name", "--mtime=@0", "--owner=0", "--group=0", "--numeric-owner", "-czf", archive, "-C", path.join(dist, "release"), "Lucky"]);
+run("tar", ["--sort=name", "--mtime=@0", "-czf", archive, "-C", path.join(dist, "release"), "Lucky"]);
 const hash = createHash("sha256").update(fs.readFileSync(archive)).digest("hex");
 fs.writeFileSync(`${archive}.sha256`, `${hash}  ${path.basename(archive)}\n`);
 console.log(`Pacote: ${archive}\nSHA-256: ${hash}`);
