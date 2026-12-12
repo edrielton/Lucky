@@ -34,8 +34,8 @@ LABEL maintainer="Lucky Team"
 LABEL description="Lucky - Núcleo local de autodesenvolvimento supervisionado"
 LABEL version="0.3.0"
 
-# Usuário não-root
-RUN addgroup -g 1000 lucky && adduser -D -u 1000 -G lucky lucky
+# Usuário não-root (robusto para CI/CD)
+RUN addgroup -g 1000 -S lucky && adduser -u 1000 -S -D -G lucky lucky
 
 # Diretórios de trabalho
 WORKDIR /app
