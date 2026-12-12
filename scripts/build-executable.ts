@@ -43,9 +43,13 @@ await build({
 });
 
 function run(command: string, args: string[]): void {
-  const result = spawnSync(command, args, { cwd: root, stdio: "inherit", shell: false });
+  const result = spawnSync(command, args, { cwd: root, stdio: "pipe", shell: false });
   if (result.error) throw result.error;
-  assert.equal(result.status, 0, `${command} falhou com código ${result.status}.`);
+  if (result.status !== 0) {
+    const stderr = result.stderr?.toString().trim() || "(vazio)";
+    const stdout = result.stdout?.toString().trim() || "(vazio)";
+    throw new Error(`${command} ${args.join(" ")} falhou com código ${result.status}.\nstdout:\n${stdout}\nstderr:\n${stderr}`);
+  }
 }
 
 run(process.execPath, ["--experimental-sea-config", path.join(root, "sea-config.json")]);
