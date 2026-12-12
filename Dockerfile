@@ -12,9 +12,9 @@ WORKDIR /app
 # Dependências de build
 RUN apk add --no-cache python3 make g++ linux-headers
 
-# Cache de dependências (apenas production)
+# Cache de dependências (todas para build)
 COPY package*.json ./
-RUN npm ci --omit=dev
+RUN npm ci
 
 # Código fonte
 COPY src ./src
