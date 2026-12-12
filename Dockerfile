@@ -21,6 +21,7 @@ COPY src ./src
 COPY test ./test
 COPY scripts ./scripts
 COPY pc-extension ./pc-extension
+COPY bin ./bin
 COPY README.md ./
 COPY tsconfig.json ./
 COPY sea-config.json ./
