@@ -1120,7 +1120,61 @@ function addToast(message, type = "info") {
 }
 
 // ------------------------------------------------------------------
+// PWA Installation
+// ------------------------------------------------------------------
+let deferredPrompt = null;
+
+function initPWAInstall() {
+  // Cria o elemento de prompt de instalação
+  const installBar = document.createElement("div");
+  installBar.id = "install-prompt";
+  installBar.className = "install-prompt";
+  installBar.innerHTML = `
+    <span>📱 Instalar Lucky Command Center</span>
+    <button id="install-pwa-btn">Instalar</button>
+    <button id="install-pwa-dismiss">✕</button>
+  `;
+  document.body.appendChild(installBar);
+
+  const btnInstall = document.getElementById("install-pwa-btn");
+  const btnDismiss = document.getElementById("install-pwa-dismiss");
+
+  btnDismiss.onclick = () => {
+    installBar.style.display = "none";
+  };
+
+  btnInstall.onclick = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === "accepted") {
+      installBar.style.display = "none";
+      addToast("Lucky Command Center instalado com sucesso!");
+    }
+    deferredPrompt = null;
+  };
+
+  // Escuta o evento beforeinstallprompt
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Mostra o prompt após um pequeno atraso
+    setTimeout(() => {
+      if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches) {
+        installBar.style.display = "block";
+      }
+    }, 3000);
+  });
+
+  // Esconde o prompt se já estiver instalado em modo standalone
+  if (window.matchMedia('(display-mode: standalone)').matches) {
+    installBar.style.display = "none";
+  }
+}
+
+// ------------------------------------------------------------------
 // Iniciar
 // ------------------------------------------------------------------
 init();
+initPWAInstall();
 setupSSEListeners();
