@@ -1,6 +1,6 @@
 {
   "name": "lucky",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Lucky — núcleo local com raciocínio simbólico, planejamento, aprendizagem auditável e evolução supervisionada",
   "type": "module",
   "engines": {
@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node --experimental-strip-types --no-warnings src/cli.ts",
+    "web": "LUCKY_WEB_PORT=43128 node --experimental-strip-types --no-warnings src/web/server.ts",
     "test": "node --experimental-strip-types --test --no-warnings test/*.test.ts",
     "selftest": "node --experimental-strip-types --no-warnings src/testing/cli.ts",
     "typecheck": "tsc --noEmit",

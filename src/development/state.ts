@@ -11,9 +11,11 @@ export interface StateChange {
 }
 
 const EXCLUDED_DIRECTORIES = new Set([".git", "node_modules"]);
+const EXCLUDED_FILES = new Set([".lucky-safety-baseline.json"]);
 const portablePath = (filePath: string) => filePath.replaceAll("\\", "/");
 const comparePaths = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0;
 const isSecretEnvFile = (name: string) => name.toLowerCase().startsWith(".env");
+const isExcludedFile = (name: string) => EXCLUDED_FILES.has(name);
 const hashFile = (filePath: string) => createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
 
 /** Captures hashes for the same eligible, regular-file universe copied to the sandbox. */
@@ -33,7 +35,7 @@ export function snapshotProject(root: string): ProjectSnapshot {
         if (!EXCLUDED_DIRECTORIES.has(entry.name.toLowerCase()) && !isSecretEnvFile(entry.name)) {
           visit(absolutePath, relativePath);
         }
-      } else if (stat.isFile() && !isSecretEnvFile(entry.name)) {
+      } else if (stat.isFile() && !isSecretEnvFile(entry.name) && !isExcludedFile(entry.name)) {
         snapshot[relativePath] = hashFile(absolutePath);
       }
     }
@@ -76,4 +78,11 @@ export function hashStateChanges(changes: StateChange[]): string {
     .map(({ path: filePath, beforeHash, afterHash }) => ({ path: portablePath(filePath), beforeHash, afterHash }))
     .sort((left, right) => comparePaths(left.path, right.path));
   return createHash("sha256").update(JSON.stringify(canonical), "utf8").digest("hex");
+}
+
+/**
+ * Hash de conteúdo arbitrário (string ou bytes)
+ */
+export function hashContent(content: string | Uint8Array): string {
+  return createHash("sha256").update(content).digest("hex");
 }

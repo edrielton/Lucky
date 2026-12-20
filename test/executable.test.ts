@@ -29,7 +29,7 @@ test("launcher inicia a CLI real a partir de outro diretório", () => {
   });
 
   assert.equal(result.status, 0, result.stderr || result.stdout || result.error?.message);
-  assert.match(result.stdout, /Lucky 0\.3\.0/);
+  assert.match(result.stdout, /Lucky 0\.4\.0/);
   assert.match(result.stdout, /Integridade do release: OK/);
 });
 
@@ -72,5 +72,5 @@ test("main exportada aceita o caminho do entrypoint usado pelo SEA", () => {
   });
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /Lucky 0\.3\.0/);
+  assert.match(result.stdout, /Lucky 0\.4\.0/);
 });

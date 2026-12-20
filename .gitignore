@@ -1,3 +1,9 @@
 dist/
 .superpowers/
 node_modules/
+
+# Arquivos grandes do Apalache (excedem limite do GitHub)
+apalache.tgz
+apalache-0.63.0.tgz
+apalache-0.63.0/
+apalache-0.63.0*/

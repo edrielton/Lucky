@@ -74,7 +74,8 @@ test("autocorreção bloqueia traversal e nunca promove", async () => {
     approveReview: async () => { throw new Error("não deveria pedir aprovação"); },
   });
   assert.equal(result.status, "REPROVADO");
-  assert.match(result.report, /bloqueada|fora da sandbox/);
+  // Constitutional check catches traversal as file creation attempt
+  assert.match(result.report, /FILE_CREATION_NOT_ALLOWED|bloqueada|fora da sandbox/);
   assert.equal(fs.readFileSync(outside, "utf8"), "safe");
   assert.equal(fs.readFileSync(path.join(root, "value.txt"), "utf8"), "bad\n");
 });
@@ -144,7 +145,8 @@ test("autocorreção bloqueia alteração do kernel e criação de arquivos de t
       approveReview: async () => { throw new Error("não deveria pedir aprovação"); },
     });
     assert.equal(result.status, "REPROVADO", `destino deveria ser bloqueado: ${target}`);
-    assert.match(result.report, /bloqueada|protegido|protegida|criação de arquivos/i);
+    // Constitutional check catches protected paths and file creation
+    assert.match(result.report, /PROTECTED_PATH|FILE_CREATION_NOT_ALLOWED|bloqueada|protegido|protegida|criação de arquivos/i);
     assert.equal(fs.readFileSync(path.join(root, "package.json"), "utf8"), original);
     assert.equal(fs.readFileSync(path.join(root, "value.txt"), "utf8"), "bad\n");
   }
@@ -201,7 +203,8 @@ test("autocorreção não mantém escrita parcial quando outro arquivo da propos
   });
 
   assert.equal(result.status, "REPROVADO");
-  assert.match(result.report, /inexistente|criação de arquivos/i);
+  // Constitutional check catches file creation attempt
+  assert.match(result.report, /FILE_CREATION_NOT_ALLOWED|inexistente|criação de arquivos/i);
   assert.equal(fs.readFileSync(path.join(result.sandboxPath, "value.txt"), "utf8"), "bad\n", "a primeira escrita precisa ser revertida ou nunca acontecer");
 });
 

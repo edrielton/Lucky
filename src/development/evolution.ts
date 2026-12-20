@@ -79,9 +79,9 @@ export async function runSupervisedEvolution(options: SupervisedEvolutionOptions
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 3) throw new Error("maxAttempts deve estar entre 1 e 3.");
   if (!options.objective.trim() || options.objective.length > 5_000) throw new Error("O objetivo da evolução deve ter entre 1 e 5.000 caracteres.");
   (options.sandboxGuard ?? requireSandboxCapability)();
+  const source = fs.realpathSync(path.resolve(options.projectRoot));
   const testRunner = options.testRunner ?? ((root: string, timeout?: number) => runSelfTests(root, timeout, { isolation: "docker" }));
   const qualityRunner = options.qualityRunner ?? ((root: string) => runQualityGate(root, { isolation: "docker", trustedDependenciesRoot: source }));
-  const source = fs.realpathSync(path.resolve(options.projectRoot));
   const pkgPath = path.join(source, "package.json");
   if (!fs.existsSync(pkgPath) || (JSON.parse(fs.readFileSync(pkgPath, "utf8")) as { name?: string }).name !== "lucky") {
     throw new Error("Evolução recusada: a raiz não parece ser o projeto Lucky.");

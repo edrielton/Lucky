@@ -1,12 +1,13 @@
-# Lucky 0.3.0 — fundação de inteligência evolutiva
+# Lucky 0.4.0 — autodesenvolvimento supervisionado com State Machine
 
-Lucky é um agente pessoal local. A versão 0.3.0 acrescenta uma primeira fundação determinística de inteligência evolutiva: raciocínio simbólico baseado em regras, planejamento por dependências e avaliação de estratégias com amostras mínimas. Esses mecanismos funcionam sem LLM ou API. O agente conversacional aberto e a execução de missões com interpretação flexível ainda podem usar um provedor opcional; não são substituídos por estes mecanismos.
+Lucky é um agente pessoal local com núcleo de autodesenvolvimento supervisionado. A versão 0.4.0 introduz **State Machine persistente** para ciclos de correção e evolução: suporte a retomada, lock exclusivo, checkpoint de estado, auditoria completa de transições e publicação atômica com rollback. O ciclo de vida do desenvolvimento agora é rastreável, interrompível e recuperável.
 
 ## Requisitos
 
 - Node.js 22.18 ou superior.
 - Windows, Linux ou macOS para o núcleo CLI.
 - Um modelo local compatível é opcional para execução de missões com raciocínio: Ollama ou servidor local compatível com a API OpenAI, como LM Studio/llama.cpp. O Lucky não precisa de chave de API remota.
+- **Docker + imagem `node:22.18-alpine`** necessários para sandbox isolada (autocorreção, evolução, quality gate em Docker).
 
 ## Instalação e execução
 
@@ -27,11 +28,11 @@ Ele exige Node.js 22.18 ou superior. Use `NODE_BIN=/caminho/para/node ./bin/luck
 
 ### Executável autônomo Linux ARM64
 
-A Release `v0.3.0-supervised.1` publica `lucky-0.3.0-linux-arm64.tar.gz` e seu arquivo `.sha256`. O pacote inclui o runtime Node.js, um runtime normal separado para os subprocessos, TypeScript e os arquivos exigidos pela verificação de integridade; não exige Node nem TypeScript instalados. Os comandos `autoteste` e `qualidade` também funcionam no pacote. Baixe os dois arquivos da Release e execute:
+A Release `v0.4.0-supervised.1` publica `lucky-0.4.0-linux-arm64.tar.gz` e seu arquivo `.sha256`. O pacote inclui o runtime Node.js, um runtime normal separado para os subprocessos, TypeScript e os arquivos exigidos pela verificação de integridade; não exige Node nem TypeScript instalados. Os comandos `autoteste` e `qualidade` também funcionam no pacote. Baixe os dois arquivos da Release e execute:
 
 ```bash
-sha256sum -c lucky-0.3.0-linux-arm64.tar.gz.sha256
-tar -xzf lucky-0.3.0-linux-arm64.tar.gz
+sha256sum -c lucky-0.4.0-linux-arm64.tar.gz.sha256
+tar -xzf lucky-0.4.0-linux-arm64.tar.gz
 ./Lucky/dist/lucky
 ```
 
@@ -88,6 +89,14 @@ Para um servidor local compatível com OpenAI, defina `LUCKY_PROVIDER=openai`, `
 
 A missão só é marcada `COMPLETED` quando todos os critérios verificáveis definidos pelo usuário passam. Missões sem critérios automáticos ficam aguardando revisão humana.
 
+## State Machine de Desenvolvimento (0.4.0)
+
+- `src/development/state-machine.ts`: **CycleManager** com SQLite — cria, atualiza, transiciona, bloqueia (lock com expiração), retoma e audita ciclos.
+- `src/development/cycle-types.ts`: Estados (`IDLE`, `ANALYZING`, `PROPOSING`, `SANDBOXING`, `IMPLEMENTING`, `TESTING`, `VERIFYING`, `AWAITING_EXECUTION_APPROVAL`, `AWAITING_REVIEW_APPROVAL`, `AWAITING_PUBLICATION_APPROVAL`, `PUBLICATING`, `COMPLETED`, `FAILED`, `CANCELLED`, `QUALIDADE_REPROVADA`, `REVISAO_NEGADA`, `PUBLICACAO_NAO_AUTORIZADA`) e transições validadas.
+- `src/development/supervised.ts` / `evolution.ts`: `runSupervisedCorrectionWithStateMachine` e `runSupervisedEvolutionWithStateMachine` — versões persistentes com retomada (`--resume`), lock owner, checkpoint automático e auditoria de eventos (`baseline`, `proposal`, `execution`, `tests`, `quality`, `review`, `publication`, `exception`).
+- **Retomada**: ciclos interrompidos em estados retomáveis (`IDLE`, `ANALYZING`, `PROPOSING`, `SANDBOXING`, `IMPLEMENTING`, `TESTING`, `VERIFYING`, `AWAITING_*`) podem ser retomados por outro owner após expiração do lock.
+- **Publicação atômica** (`src/development/publication.ts`): aplica somente o manifesto exato aprovado (hash SHA-256), restaura original em falha, bloqueia mudanças concorrentes e symlinks.
+
 ## Kaggle Research Provider (opcional)
 
 A integração usa a CLI oficial Kaggle e foi verificada com a versão 2.2.5. Exige Node 22.18 ou superior, Python 3.11 ou superior e o executável `kaggle` no `PATH`. Esses runtimes Python/Kaggle são dependências externas opcionais e não estão embutidos no executável autônomo do Lucky.
@@ -122,12 +131,13 @@ A integração foi implementada para o núcleo Node em Linux/Windows. Somente Li
 
 A extensão não monitora páginas em segundo plano, não coleta campos de formulário e não executa comandos. Conteúdo de páginas é entrada não confiável, não instrução privilegiada.
 
-## Inteligência evolutiva (fundação 0.3.0)
+## Inteligência evolutiva (fundação 0.3.0, expandida em 0.4.0)
 
-- `src/intelligence/reasoning.ts`: inferência simbólica determinística com regras, variáveis, proveniência, limites de execução e detecção de conflitos em predicados configurados como exclusivos (por padrão, estado/status). Não assume que categorias múltiplas como “mamífero” e “animal” sejam contraditórias.
+- `src/intelligence/reasoning.ts`: inferência simbólica determinística com regras, variáveis, proveniência, limites de execução e detecção de conflitos em predicados configurados como exclusivos (por padrão, estado/status). Não assume que categorias múltiplas como "mamífero" e "animal" sejam contraditórias.
 - `src/intelligence/planning.ts`: ordenação topológica de etapas, com detecção de dependências ausentes e ciclos. Planeja; não executa.
 - `src/intelligence/evolution.ts`: compara estratégias usando taxas de sucesso e amostra mínima configurável. Uma melhoria candidata é apenas recomendada; nunca é ativada automaticamente.
 - `src/memory/learning.ts`: identifica falhas operacionais recorrentes com evidências persistidas.
+- **State Machine** (`src/development/state-machine.ts`): execução persistente, retomada, lock, checkpoint, auditoria de transições.
 
 Estes componentes são uma base experimental e testável, não inteligência geral. Ainda não há compreensão aberta de linguagem natural, conselho de 17 ministros executável, aprendizagem neural própria ou autoalteração de código. Evolução de código continua submetida ao processo supervisionado e aos controles de segurança.
 
@@ -140,11 +150,12 @@ Estes componentes são uma base experimental e testável, não inteligência ger
 - A ponte escuta somente em `127.0.0.1`, exige token, limita o corpo da requisição e salva arquivos com permissões restritas. Não exponha a porta em interfaces públicas.
 - A extensão salva conteúdo em uma caixa de entrada local. Não significa que o modelo já tenha ingerido, resumido ou indexado automaticamente esse conteúdo.
 - O hash encadeado da auditoria detecta alterações, mas não é uma defesa contra um atacante com controle completo da conta do sistema.
+- **State Machine**: locks expiram automaticamente (padrão 5 min), permitindo retomada por outro owner; use com consciência em ambientes compartilhados.
 - Este é um MVP funcional, não um agente autônomo irrestrito nem um produto certificado para produção.
 
 ## Testes
 
-- `npm test` executa a suíte de regressão do kernel, aprovação, auditoria, memória, missões e verificação de critérios.
+- `npm test` executa a suíte de regressão do kernel, aprovação, auditoria, memória, missões, verificação de critérios, State Machine, autocorreção, evolução, publicação, provider Kaggle, sandbox, inteligência e executor autônomo.
 - `npm run selftest` executa a suíte pelo executor local com timeout, limite de saída, ambiente filho sem variáveis comuns de segredos e sem shell. O comando interativo `autoteste` faz o mesmo e registra o resultado na auditoria.
 - A memória estruturada diferencia tipos (episódica, semântica, procedural, projeto, pesquisa e sistema), confiança, fonte, tags e metadados. O histórico de experiências registra observações, erros, soluções e resultados.
 - O Learning Engine identifica recorrências somente quando há evidências repetidas. Suas conclusões são observações com confiança `observed`; ele não altera código, objetivos, políticas ou permissões.
@@ -154,11 +165,11 @@ Estes componentes são uma base experimental e testável, não inteligência ger
 - O executor informa aprovação/reprovação, código de saída, duração e saída dos testes; não presume sucesso se o processo falhar ou exceder o tempo.
 - **Limite de segurança:** `npm run selftest` e `autoteste` executam a suíte localmente e não são sandbox do sistema operacional. A execução de código experimental pelo fluxo `autocorrigir` é separada e exige o backend Docker; não aprove código não confiável fora desse fluxo isolado.
 
-## Integridade dos arquivos críticos (0.2.6)
+## Integridade dos arquivos críticos (0.4.0)
 
 Antes de iniciar o núcleo, o Lucky compara hashes SHA-256 de arquivos críticos com o manifesto incluído nesta distribuição. Se detectar arquivo ausente, substituído ou alterado, o CLI encerra a inicialização. Você também pode verificar manualmente com:
 
-```powershell
+```bash
 npm run verify:integrity
 ```
 
@@ -172,3 +183,45 @@ Essa proteção é **detecção de adulteração**, não DRM nem isolamento invi
 4. Só execute `autocorrigir` quando o comando `sandbox` indicar que Docker e a imagem local estão disponíveis.
 
 O Lucky não baixa imagens automaticamente. O contêiner de testes não recebe acesso à rede; o download manual da imagem ocorre antes da execução. A disponibilidade do Docker não substitui a revisão humana nem torna o sistema invulnerável.
+
+## Lucky Command Center — Painel Web (1.0)
+
+O Lucky Command Center é a interface web de gerenciamento, monitoramento e interação com a inteligência artificial autônoma do Lucky. Ele roda localmente em `127.0.0.1` e consome as APIs internas do Lucky **sem modificar o núcleo**.
+
+### Iniciar o servidor web
+
+```bash
+LUCKY_WEB_PORT=43128 node --experimental-strip-types --no-warnings src/web/server.ts
+```
+
+Acesse: `http://127.0.0.1:43128`
+
+O token de acesso é exibido no terminal ao iniciar e armazenado em:
+```
+~/.lucky/web.access.token
+```
+
+### Módulos disponíveis
+
+| Módulo | Descrição |
+|--------|-----------|
+| **Dashboard** | Centro de comando: estado do sistema, versão, provedor de IA, saúde dos serviços, atividades recentes, tarefas, aprovações pendentes |
+| **Intelligence Center** | Provedor de IA, latência, histórico de interações, chat com o modelo |
+| **Evolution Center** | Autodesenvolvimento supervisionado com fluxo de aprovação obrigatório |
+| **Security Center** | Sandbox, políticas de execução, histórico de acesso, operações críticas, integridade |
+| **Task Center** | Tarefas/missões: estatísticas, lista, criação, cancelamento, conclusão |
+| **System Monitoring** | CPU, RAM, processo, uptime, métricas em tempo real |
+| **Terminal e Logs** | Logs do sistema, eventos, erros, histórico |
+| **Settings** | Aparência, modelos de IA, conexões, segurança, sistema |
+
+### Segurança
+
+- Autenticação por token de acesso + sessão (cookie HttpOnly + Bearer)
+- Todas as rotas API requerem sessão válida validada no backend
+- Auditoria encadeada por hash SHA-256 de todas as operações
+- Nenhuma alteração é publicada sem autorização explícita (`PUBLICAR <hash>`)
+- Servidor web escuta apenas em `127.0.0.1` (não exponha em interfaces públicas)
+
+### Documentação técnica
+
+Consulte `ARCHITECTURE.md` para detalhes de arquitetura, end-points da API, princípios de segurança e instruções de execução.

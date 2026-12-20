@@ -1,0 +1,1734 @@
+DIGEST b8238b270e835a77dc25bec3afc21e23
+FRSICycle
+R345:358 Coq.Lists.List <> <> lib
+R376:393 Coq.Sets.Ensembles <> <> lib
+R411:425 Coq.Arith.Arith <> <> lib
+R443:463 Coq.omega.OmegaLemmas <> <> lib
+R481:504 Coq.Logic.Classical_Prop <> <> lib
+R522:553 Coq.Relations.Relation_Operators <> <> lib
+R571:588 Coq.Strings.String <> <> lib
+ind 779:788 <> CycleState
+constr 797:800 <> IDLE
+constr 819:827 <> ANALYZING
+constr 846:854 <> PROPOSING
+constr 873:895 <> AWAITING_EXECUTION_AUTH
+constr 914:925 <> IMPLEMENTING
+constr 944:963 <> AWAITING_REVIEW_AUTH
+constr 982:1006 <> AWAITING_PUBLICATION_AUTH
+constr 1025:1035 <> PUBLICATING
+constr 1054:1062 <> COMPLETED
+constr 1081:1086 <> FAILED
+constr 1105:1113 <> CANCELLED
+R804:813 RSICycle <> CycleState:1 ind
+R831:840 RSICycle <> CycleState:1 ind
+R858:867 RSICycle <> CycleState:1 ind
+R899:908 RSICycle <> CycleState:1 ind
+R929:938 RSICycle <> CycleState:1 ind
+R967:976 RSICycle <> CycleState:1 ind
+R1010:1019 RSICycle <> CycleState:1 ind
+R1039:1048 RSICycle <> CycleState:1 ind
+R1066:1075 RSICycle <> CycleState:1 ind
+R1090:1099 RSICycle <> CycleState:1 ind
+R1117:1126 RSICycle <> CycleState:1 ind
+scheme 779:788 <> CycleState_rect
+scheme 779:788 <> CycleState_ind
+scheme 779:788 <> CycleState_rec
+scheme 779:788 <> CycleState_sind
+ind 1140:1153 <> ProposalStatus
+constr 1162:1168 <> Pending
+constr 1191:1198 <> Approved
+constr 1221:1228 <> Rejected
+constr 1251:1257 <> Applied
+R1172:1185 RSICycle <> ProposalStatus:3 ind
+R1202:1215 RSICycle <> ProposalStatus:3 ind
+R1232:1245 RSICycle <> ProposalStatus:3 ind
+R1261:1274 RSICycle <> ProposalStatus:3 ind
+scheme 1140:1153 <> ProposalStatus_rect
+scheme 1140:1153 <> ProposalStatus_ind
+scheme 1140:1153 <> ProposalStatus_rec
+scheme 1140:1153 <> ProposalStatus_sind
+rec 1285:1292 <> Proposal
+proj 1301:1307 <> prop_id
+proj 1318:1326 <> prop_hash
+proj 1337:1347 <> prop_status
+proj 1369:1380 <> prop_changes
+R1311:1313 Coq.Init.Datatypes <> nat ind
+R1330:1332 Coq.Init.Datatypes <> nat ind
+R1351:1364 RSICycle <> ProposalStatus ind
+R1384:1387 Coq.Init.Datatypes <> list ind
+R1389:1394 Coq.Strings.String <> string ind
+ind 1410:1417 <> AuthType
+constr 1426:1438 <> ExecutionAuth
+constr 1455:1464 <> ReviewAuth
+constr 1481:1495 <> PublicationAuth
+R1442:1449 RSICycle <> AuthType:10 ind
+R1468:1475 RSICycle <> AuthType:10 ind
+R1499:1506 RSICycle <> AuthType:10 ind
+scheme 1410:1417 <> AuthType_rect
+scheme 1410:1417 <> AuthType_ind
+scheme 1410:1417 <> AuthType_rec
+scheme 1410:1417 <> AuthType_sind
+rec 1517:1529 <> Authorization
+proj 1538:1544 <> auth_id
+proj 1555:1570 <> auth_proposal_id
+proj 1581:1593 <> auth_approver
+proj 1607:1615 <> auth_type
+proj 1631:1639 <> auth_used
+R1548:1550 Coq.Init.Datatypes <> nat ind
+R1574:1576 Coq.Init.Datatypes <> nat ind
+R1597:1602 Coq.Strings.String <> string ind
+R1619:1626 RSICycle <> AuthType ind
+R1643:1646 Coq.Init.Datatypes <> bool ind
+rec 1659:1669 <> SystemState
+proj 1678:1688 <> state_cycle
+proj 1706:1724 <> state_current_cycle
+proj 1735:1749 <> state_proposals
+proj 1770:1785 <> state_exec_auths
+proj 1811:1828 <> state_review_auths
+proj 1854:1868 <> state_pub_auths
+proj 1894:1914 <> state_applied_changes
+proj 1933:1951 <> state_baseline_hash
+proj 1962:1982 <> state_proposal_hashes
+proj 1998:2013 <> state_terminated
+R1692:1701 RSICycle <> CycleState ind
+R1728:1730 Coq.Init.Datatypes <> nat ind
+R1753:1756 Coq.Init.Datatypes <> list ind
+R1758:1765 RSICycle <> Proposal rec
+R1789:1792 Coq.Init.Datatypes <> list ind
+R1794:1806 RSICycle <> Authorization rec
+R1832:1835 Coq.Init.Datatypes <> list ind
+R1837:1849 RSICycle <> Authorization rec
+R1872:1875 Coq.Init.Datatypes <> list ind
+R1877:1889 RSICycle <> Authorization rec
+R1918:1921 Coq.Init.Datatypes <> list ind
+R1923:1928 Coq.Strings.String <> string ind
+R1955:1957 Coq.Init.Datatypes <> nat ind
+R1986:1989 Coq.Init.Datatypes <> list ind
+R1991:1993 Coq.Init.Datatypes <> nat ind
+R2017:2020 Coq.Init.Datatypes <> bool ind
+def 2081:2091 <> mk_proposal
+R2099:2101 Coq.Init.Datatypes <> nat ind
+binder 2094:2095 <> id:29
+R2112:2114 Coq.Init.Datatypes <> nat ind
+binder 2105:2108 <> hash:30
+R2127:2140 RSICycle <> ProposalStatus ind
+binder 2118:2123 <> status:31
+R2154:2157 Coq.Init.Datatypes <> list ind
+R2159:2164 Coq.Strings.String <> string ind
+binder 2144:2150 <> changes:32
+R2169:2176 RSICycle <> Proposal rec
+R2186:2192 RSICycle <> prop_id proj
+R2186:2192 RSICycle <> prop_id proj
+R2186:2192 RSICycle <> prop_id proj
+R2201:2209 RSICycle <> prop_hash proj
+R2201:2209 RSICycle <> prop_hash proj
+R2220:2230 RSICycle <> prop_status proj
+R2220:2230 RSICycle <> prop_status proj
+R2243:2254 RSICycle <> prop_changes proj
+R2243:2254 RSICycle <> prop_changes proj
+R2197:2198 RSICycle <> id:29 var
+R2214:2217 RSICycle <> hash:30 var
+R2235:2240 RSICycle <> status:31 var
+R2259:2265 RSICycle <> changes:32 var
+def 2283:2298 <> mk_authorization
+R2306:2308 Coq.Init.Datatypes <> nat ind
+binder 2301:2302 <> id:33
+R2318:2320 Coq.Init.Datatypes <> nat ind
+binder 2312:2314 <> pid:34
+R2335:2340 Coq.Strings.String <> string ind
+binder 2324:2331 <> approver:35
+R2352:2359 RSICycle <> AuthType ind
+binder 2344:2348 <> atype:36
+R2370:2373 Coq.Init.Datatypes <> bool ind
+binder 2363:2366 <> used:37
+R2378:2390 RSICycle <> Authorization rec
+R2400:2406 RSICycle <> auth_id proj
+R2400:2406 RSICycle <> auth_id proj
+R2400:2406 RSICycle <> auth_id proj
+R2415:2430 RSICycle <> auth_proposal_id proj
+R2415:2430 RSICycle <> auth_proposal_id proj
+R2440:2452 RSICycle <> auth_approver proj
+R2440:2452 RSICycle <> auth_approver proj
+R2467:2475 RSICycle <> auth_type proj
+R2467:2475 RSICycle <> auth_type proj
+R2487:2495 RSICycle <> auth_used proj
+R2487:2495 RSICycle <> auth_used proj
+R2411:2412 RSICycle <> id:33 var
+R2435:2437 RSICycle <> pid:34 var
+R2457:2464 RSICycle <> approver:35 var
+R2480:2484 RSICycle <> atype:36 var
+R2500:2503 RSICycle <> used:37 var
+def 2521:2528 <> mk_state
+R2539:2548 RSICycle <> CycleState ind
+binder 2531:2535 <> cycle:38
+R2568:2570 Coq.Init.Datatypes <> nat ind
+binder 2552:2564 <> current_cycle:39
+R2586:2589 Coq.Init.Datatypes <> list ind
+R2591:2598 RSICycle <> Proposal rec
+binder 2574:2582 <> proposals:40
+R2635:2638 Coq.Init.Datatypes <> list ind
+R2640:2652 RSICycle <> Authorization rec
+binder 2622:2631 <> exec_auths:41
+R2671:2674 Coq.Init.Datatypes <> list ind
+R2676:2688 RSICycle <> Authorization rec
+binder 2656:2667 <> review_auths:42
+R2724:2727 Coq.Init.Datatypes <> list ind
+R2729:2741 RSICycle <> Authorization rec
+binder 2712:2720 <> pub_auths:43
+R2763:2766 Coq.Init.Datatypes <> list ind
+R2768:2773 Coq.Strings.String <> string ind
+binder 2745:2759 <> applied_changes:44
+R2813:2815 Coq.Init.Datatypes <> nat ind
+binder 2797:2809 <> baseline_hash:45
+R2837:2840 Coq.Init.Datatypes <> list ind
+R2842:2844 Coq.Init.Datatypes <> nat ind
+binder 2819:2833 <> proposal_hashes:46
+R2861:2864 Coq.Init.Datatypes <> bool ind
+binder 2848:2857 <> terminated:47
+R2869:2879 RSICycle <> SystemState rec
+R2889:2899 RSICycle <> state_cycle proj
+R2889:2899 RSICycle <> state_cycle proj
+R2889:2899 RSICycle <> state_cycle proj
+R2916:2934 RSICycle <> state_current_cycle proj
+R2916:2934 RSICycle <> state_current_cycle proj
+R2959:2973 RSICycle <> state_proposals proj
+R2959:2973 RSICycle <> state_proposals proj
+R2994:3009 RSICycle <> state_exec_auths proj
+R2994:3009 RSICycle <> state_exec_auths proj
+R3031:3048 RSICycle <> state_review_auths proj
+R3031:3048 RSICycle <> state_review_auths proj
+R3072:3086 RSICycle <> state_pub_auths proj
+R3072:3086 RSICycle <> state_pub_auths proj
+R3107:3127 RSICycle <> state_applied_changes proj
+R3107:3127 RSICycle <> state_applied_changes proj
+R3154:3172 RSICycle <> state_baseline_hash proj
+R3154:3172 RSICycle <> state_baseline_hash proj
+R3197:3217 RSICycle <> state_proposal_hashes proj
+R3197:3217 RSICycle <> state_proposal_hashes proj
+R3244:3259 RSICycle <> state_terminated proj
+R3244:3259 RSICycle <> state_terminated proj
+R2904:2908 RSICycle <> cycle:38 var
+R2939:2951 RSICycle <> current_cycle:39 var
+R2978:2986 RSICycle <> proposals:40 var
+R3014:3023 RSICycle <> exec_auths:41 var
+R3053:3064 RSICycle <> review_auths:42 var
+R3091:3099 RSICycle <> pub_auths:43 var
+R3132:3146 RSICycle <> applied_changes:44 var
+R3177:3189 RSICycle <> baseline_hash:45 var
+R3222:3236 RSICycle <> proposal_hashes:46 var
+R3264:3273 RSICycle <> terminated:47 var
+def 3332:3346 <> state_set_cycle
+R3354:3364 RSICycle <> SystemState rec
+binder 3349:3350 <> st:48
+R3372:3381 RSICycle <> CycleState ind
+binder 3368:3368 <> c:49
+R3386:3396 RSICycle <> SystemState rec
+R3403:3410 RSICycle <> mk_state def
+R3412:3412 RSICycle <> c:49 var
+R3418:3436 RSICycle <> state_current_cycle proj
+R3414:3415 RSICycle <> st:48 var
+R3443:3457 RSICycle <> state_proposals proj
+R3439:3440 RSICycle <> st:48 var
+R3464:3479 RSICycle <> state_exec_auths proj
+R3460:3461 RSICycle <> st:48 var
+R3486:3503 RSICycle <> state_review_auths proj
+R3482:3483 RSICycle <> st:48 var
+R3510:3524 RSICycle <> state_pub_auths proj
+R3506:3507 RSICycle <> st:48 var
+R3531:3551 RSICycle <> state_applied_changes proj
+R3527:3528 RSICycle <> st:48 var
+R3558:3576 RSICycle <> state_baseline_hash proj
+R3554:3555 RSICycle <> st:48 var
+R3583:3603 RSICycle <> state_proposal_hashes proj
+R3579:3580 RSICycle <> st:48 var
+R3610:3625 RSICycle <> state_terminated proj
+R3606:3607 RSICycle <> st:48 var
+def 3641:3663 <> state_set_current_cycle
+R3671:3681 RSICycle <> SystemState rec
+binder 3666:3667 <> st:50
+R3690:3692 Coq.Init.Datatypes <> nat ind
+binder 3685:3686 <> cc:51
+R3697:3707 RSICycle <> SystemState rec
+R3714:3721 RSICycle <> mk_state def
+R3727:3737 RSICycle <> state_cycle proj
+R3723:3724 RSICycle <> st:50 var
+R3740:3741 RSICycle <> cc:51 var
+R3747:3761 RSICycle <> state_proposals proj
+R3743:3744 RSICycle <> st:50 var
+R3768:3783 RSICycle <> state_exec_auths proj
+R3764:3765 RSICycle <> st:50 var
+R3790:3807 RSICycle <> state_review_auths proj
+R3786:3787 RSICycle <> st:50 var
+R3814:3828 RSICycle <> state_pub_auths proj
+R3810:3811 RSICycle <> st:50 var
+R3835:3855 RSICycle <> state_applied_changes proj
+R3831:3832 RSICycle <> st:50 var
+R3862:3880 RSICycle <> state_baseline_hash proj
+R3858:3859 RSICycle <> st:50 var
+R3887:3907 RSICycle <> state_proposal_hashes proj
+R3883:3884 RSICycle <> st:50 var
+R3914:3929 RSICycle <> state_terminated proj
+R3910:3911 RSICycle <> st:50 var
+def 3945:3963 <> state_set_proposals
+R3971:3981 RSICycle <> SystemState rec
+binder 3966:3967 <> st:52
+R3989:3992 Coq.Init.Datatypes <> list ind
+R3994:4001 RSICycle <> Proposal rec
+binder 3985:3985 <> p:53
+R4006:4016 RSICycle <> SystemState rec
+R4023:4030 RSICycle <> mk_state def
+R4036:4046 RSICycle <> state_cycle proj
+R4032:4033 RSICycle <> st:52 var
+R4053:4071 RSICycle <> state_current_cycle proj
+R4049:4050 RSICycle <> st:52 var
+R4074:4074 RSICycle <> p:53 var
+R4080:4095 RSICycle <> state_exec_auths proj
+R4076:4077 RSICycle <> st:52 var
+R4102:4119 RSICycle <> state_review_auths proj
+R4098:4099 RSICycle <> st:52 var
+R4126:4140 RSICycle <> state_pub_auths proj
+R4122:4123 RSICycle <> st:52 var
+R4147:4167 RSICycle <> state_applied_changes proj
+R4143:4144 RSICycle <> st:52 var
+R4174:4192 RSICycle <> state_baseline_hash proj
+R4170:4171 RSICycle <> st:52 var
+R4199:4219 RSICycle <> state_proposal_hashes proj
+R4195:4196 RSICycle <> st:52 var
+R4226:4241 RSICycle <> state_terminated proj
+R4222:4223 RSICycle <> st:52 var
+def 4257:4276 <> state_set_exec_auths
+R4284:4294 RSICycle <> SystemState rec
+binder 4279:4280 <> st:54
+R4303:4306 Coq.Init.Datatypes <> list ind
+R4308:4320 RSICycle <> Authorization rec
+binder 4298:4299 <> ea:55
+R4325:4335 RSICycle <> SystemState rec
+R4342:4349 RSICycle <> mk_state def
+R4355:4365 RSICycle <> state_cycle proj
+R4351:4352 RSICycle <> st:54 var
+R4372:4390 RSICycle <> state_current_cycle proj
+R4368:4369 RSICycle <> st:54 var
+R4397:4411 RSICycle <> state_proposals proj
+R4393:4394 RSICycle <> st:54 var
+R4414:4415 RSICycle <> ea:55 var
+R4421:4438 RSICycle <> state_review_auths proj
+R4417:4418 RSICycle <> st:54 var
+R4445:4459 RSICycle <> state_pub_auths proj
+R4441:4442 RSICycle <> st:54 var
+R4466:4486 RSICycle <> state_applied_changes proj
+R4462:4463 RSICycle <> st:54 var
+R4493:4511 RSICycle <> state_baseline_hash proj
+R4489:4490 RSICycle <> st:54 var
+R4518:4538 RSICycle <> state_proposal_hashes proj
+R4514:4515 RSICycle <> st:54 var
+R4545:4560 RSICycle <> state_terminated proj
+R4541:4542 RSICycle <> st:54 var
+def 4576:4597 <> state_set_review_auths
+R4605:4615 RSICycle <> SystemState rec
+binder 4600:4601 <> st:56
+R4624:4627 Coq.Init.Datatypes <> list ind
+R4629:4641 RSICycle <> Authorization rec
+binder 4619:4620 <> ra:57
+R4646:4656 RSICycle <> SystemState rec
+R4663:4670 RSICycle <> mk_state def
+R4676:4686 RSICycle <> state_cycle proj
+R4672:4673 RSICycle <> st:56 var
+R4693:4711 RSICycle <> state_current_cycle proj
+R4689:4690 RSICycle <> st:56 var
+R4718:4732 RSICycle <> state_proposals proj
+R4714:4715 RSICycle <> st:56 var
+R4739:4754 RSICycle <> state_exec_auths proj
+R4735:4736 RSICycle <> st:56 var
+R4757:4758 RSICycle <> ra:57 var
+R4764:4778 RSICycle <> state_pub_auths proj
+R4760:4761 RSICycle <> st:56 var
+R4785:4805 RSICycle <> state_applied_changes proj
+R4781:4782 RSICycle <> st:56 var
+R4812:4830 RSICycle <> state_baseline_hash proj
+R4808:4809 RSICycle <> st:56 var
+R4837:4857 RSICycle <> state_proposal_hashes proj
+R4833:4834 RSICycle <> st:56 var
+R4864:4879 RSICycle <> state_terminated proj
+R4860:4861 RSICycle <> st:56 var
+def 4895:4913 <> state_set_pub_auths
+R4921:4931 RSICycle <> SystemState rec
+binder 4916:4917 <> st:58
+R4940:4943 Coq.Init.Datatypes <> list ind
+R4945:4957 RSICycle <> Authorization rec
+binder 4935:4936 <> pa:59
+R4962:4972 RSICycle <> SystemState rec
+R4979:4986 RSICycle <> mk_state def
+R4992:5002 RSICycle <> state_cycle proj
+R4988:4989 RSICycle <> st:58 var
+R5009:5027 RSICycle <> state_current_cycle proj
+R5005:5006 RSICycle <> st:58 var
+R5034:5048 RSICycle <> state_proposals proj
+R5030:5031 RSICycle <> st:58 var
+R5055:5070 RSICycle <> state_exec_auths proj
+R5051:5052 RSICycle <> st:58 var
+R5077:5094 RSICycle <> state_review_auths proj
+R5073:5074 RSICycle <> st:58 var
+R5097:5098 RSICycle <> pa:59 var
+R5104:5124 RSICycle <> state_applied_changes proj
+R5100:5101 RSICycle <> st:58 var
+R5131:5149 RSICycle <> state_baseline_hash proj
+R5127:5128 RSICycle <> st:58 var
+R5156:5176 RSICycle <> state_proposal_hashes proj
+R5152:5153 RSICycle <> st:58 var
+R5183:5198 RSICycle <> state_terminated proj
+R5179:5180 RSICycle <> st:58 var
+def 5214:5238 <> state_set_applied_changes
+R5246:5256 RSICycle <> SystemState rec
+binder 5241:5242 <> st:60
+R5265:5268 Coq.Init.Datatypes <> list ind
+R5270:5275 Coq.Strings.String <> string ind
+binder 5260:5261 <> ac:61
+R5280:5290 RSICycle <> SystemState rec
+R5297:5304 RSICycle <> mk_state def
+R5310:5320 RSICycle <> state_cycle proj
+R5306:5307 RSICycle <> st:60 var
+R5327:5345 RSICycle <> state_current_cycle proj
+R5323:5324 RSICycle <> st:60 var
+R5352:5366 RSICycle <> state_proposals proj
+R5348:5349 RSICycle <> st:60 var
+R5373:5388 RSICycle <> state_exec_auths proj
+R5369:5370 RSICycle <> st:60 var
+R5395:5412 RSICycle <> state_review_auths proj
+R5391:5392 RSICycle <> st:60 var
+R5419:5433 RSICycle <> state_pub_auths proj
+R5415:5416 RSICycle <> st:60 var
+R5436:5437 RSICycle <> ac:61 var
+R5443:5461 RSICycle <> state_baseline_hash proj
+R5439:5440 RSICycle <> st:60 var
+R5468:5488 RSICycle <> state_proposal_hashes proj
+R5464:5465 RSICycle <> st:60 var
+R5495:5510 RSICycle <> state_terminated proj
+R5491:5492 RSICycle <> st:60 var
+def 5526:5545 <> state_set_terminated
+R5553:5563 RSICycle <> SystemState rec
+binder 5548:5549 <> st:62
+R5571:5574 Coq.Init.Datatypes <> bool ind
+binder 5567:5567 <> t:63
+R5579:5589 RSICycle <> SystemState rec
+R5596:5603 RSICycle <> mk_state def
+R5609:5619 RSICycle <> state_cycle proj
+R5605:5606 RSICycle <> st:62 var
+R5626:5644 RSICycle <> state_current_cycle proj
+R5622:5623 RSICycle <> st:62 var
+R5651:5665 RSICycle <> state_proposals proj
+R5647:5648 RSICycle <> st:62 var
+R5672:5687 RSICycle <> state_exec_auths proj
+R5668:5669 RSICycle <> st:62 var
+R5694:5711 RSICycle <> state_review_auths proj
+R5690:5691 RSICycle <> st:62 var
+R5718:5732 RSICycle <> state_pub_auths proj
+R5714:5715 RSICycle <> st:62 var
+R5739:5759 RSICycle <> state_applied_changes proj
+R5735:5736 RSICycle <> st:62 var
+R5766:5784 RSICycle <> state_baseline_hash proj
+R5762:5763 RSICycle <> st:62 var
+R5791:5811 RSICycle <> state_proposal_hashes proj
+R5787:5788 RSICycle <> st:62 var
+R5814:5814 RSICycle <> t:63 var
+def 5981:6004 <> has_valid_execution_auth
+R6012:6022 RSICycle <> SystemState rec
+binder 6007:6008 <> st:64
+R6032:6034 Coq.Init.Datatypes <> nat ind
+binder 6026:6028 <> pid:65
+R6039:6042 Coq.Init.Datatypes <> bool ind
+R6049:6055 Coq.Lists.List <> existsb def
+R6249:6264 RSICycle <> state_exec_auths proj
+R6245:6246 RSICycle <> st:64 var
+R6066:6078 RSICycle <> Authorization rec
+binder 6062:6062 <> a:66
+R6087:6090 Coq.Init.Datatypes <> andb def
+R6137:6140 Coq.Init.Datatypes <> andb def
+R6223:6226 Coq.Init.Datatypes <> negb def
+R6231:6239 RSICycle <> auth_used proj
+R6228:6228 RSICycle <> a:66 var
+R6152:6160 RSICycle <> auth_type proj
+R6149:6149 RSICycle <> a:66 var
+R6168:6180 RSICycle <> ExecutionAuth constr
+R6185:6188 Coq.Init.Datatypes <> true constr
+R6197:6201 Coq.Init.Datatypes <> false constr
+R6093:6099 Coq.Arith.PeanoNat Nat eqb def
+R6104:6119 RSICycle <> auth_proposal_id proj
+R6101:6101 RSICycle <> a:66 var
+R6122:6124 RSICycle <> pid:65 var
+def 6280:6300 <> has_valid_review_auth
+R6308:6318 RSICycle <> SystemState rec
+binder 6303:6304 <> st:67
+R6328:6330 Coq.Init.Datatypes <> nat ind
+binder 6322:6324 <> pid:68
+R6335:6338 Coq.Init.Datatypes <> bool ind
+R6345:6351 Coq.Lists.List <> existsb def
+R6542:6559 RSICycle <> state_review_auths proj
+R6538:6539 RSICycle <> st:67 var
+R6362:6374 RSICycle <> Authorization rec
+binder 6358:6358 <> a:69
+R6383:6386 Coq.Init.Datatypes <> andb def
+R6433:6436 Coq.Init.Datatypes <> andb def
+R6516:6519 Coq.Init.Datatypes <> negb def
+R6524:6532 RSICycle <> auth_used proj
+R6521:6521 RSICycle <> a:69 var
+R6448:6456 RSICycle <> auth_type proj
+R6445:6445 RSICycle <> a:69 var
+R6464:6473 RSICycle <> ReviewAuth constr
+R6478:6481 Coq.Init.Datatypes <> true constr
+R6490:6494 Coq.Init.Datatypes <> false constr
+R6389:6395 Coq.Arith.PeanoNat Nat eqb def
+R6400:6415 RSICycle <> auth_proposal_id proj
+R6397:6397 RSICycle <> a:69 var
+R6418:6420 RSICycle <> pid:68 var
+def 6575:6592 <> has_valid_pub_auth
+R6600:6610 RSICycle <> SystemState rec
+binder 6595:6596 <> st:70
+R6620:6622 Coq.Init.Datatypes <> nat ind
+binder 6614:6616 <> pid:71
+R6627:6630 Coq.Init.Datatypes <> bool ind
+R6637:6643 Coq.Lists.List <> existsb def
+R6839:6853 RSICycle <> state_pub_auths proj
+R6835:6836 RSICycle <> st:70 var
+R6654:6666 RSICycle <> Authorization rec
+binder 6650:6650 <> a:72
+R6675:6678 Coq.Init.Datatypes <> andb def
+R6725:6728 Coq.Init.Datatypes <> andb def
+R6813:6816 Coq.Init.Datatypes <> negb def
+R6821:6829 RSICycle <> auth_used proj
+R6818:6818 RSICycle <> a:72 var
+R6740:6748 RSICycle <> auth_type proj
+R6737:6737 RSICycle <> a:72 var
+R6756:6770 RSICycle <> PublicationAuth constr
+R6775:6778 Coq.Init.Datatypes <> true constr
+R6787:6791 Coq.Init.Datatypes <> false constr
+R6681:6687 Coq.Arith.PeanoNat Nat eqb def
+R6692:6707 RSICycle <> auth_proposal_id proj
+R6689:6689 RSICycle <> a:72 var
+R6710:6712 RSICycle <> pid:71 var
+def 6869:6884 <> proposal_applied
+R6892:6902 RSICycle <> SystemState rec
+binder 6887:6888 <> st:73
+R6912:6914 Coq.Init.Datatypes <> nat ind
+binder 6906:6908 <> pid:74
+R6919:6922 Coq.Init.Datatypes <> bool ind
+R6929:6935 Coq.Lists.List <> existsb def
+R7069:7083 RSICycle <> state_proposals proj
+R7065:7066 RSICycle <> st:73 var
+R6946:6953 RSICycle <> Proposal rec
+binder 6942:6942 <> p:75
+R6962:6965 Coq.Init.Datatypes <> andb def
+R7012:7022 RSICycle <> prop_status proj
+R7009:7009 RSICycle <> p:75 var
+R7030:7036 RSICycle <> Applied constr
+R7041:7044 Coq.Init.Datatypes <> true constr
+R7053:7057 Coq.Init.Datatypes <> false constr
+R6968:6974 Coq.Arith.PeanoNat Nat eqb def
+R6979:6985 RSICycle <> prop_id proj
+R6976:6976 RSICycle <> p:75 var
+R6988:6990 RSICycle <> pid:74 var
+ind 7253:7262 <> Transition
+constr 7306:7317 <> T_StartCycle
+constr 7657:7673 <> T_AnalyzeComplete
+constr 7979:7996 <> T_GenerateProposal
+constr 8461:8475 <> T_GrantExecAuth
+constr 9307:9323 <> T_ExecuteProposal
+constr 10299:10315 <> T_GrantReviewAuth
+constr 11154:11169 <> T_ReviewApproved
+constr 12127:12142 <> T_ReviewRejected
+constr 13098:13111 <> T_GrantPubAuth
+constr 13960:13976 <> T_PublishProposal
+constr 14790:14804 <> T_CompleteCycle
+constr 15267:15277 <> T_FailCycle
+constr 15605:15617 <> T_CancelCycle
+constr 15945:15954 <> T_Rollback
+R7277:7280 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R7266:7276 RSICycle <> SystemState rec
+R7292:7295 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R7281:7291 RSICycle <> SystemState rec
+binder 7328:7329 <> st:78
+R7359:7366 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R7352:7354 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R7340:7350 RSICycle <> state_cycle proj
+R7336:7337 RSICycle <> st:78 var
+R7355:7358 RSICycle <> IDLE constr
+R7397:7404 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R7391:7393 Coq.Init.Peano <> ::nat_scope:x_'<'_x not
+R7371:7389 RSICycle <> state_current_cycle proj
+R7367:7368 RSICycle <> st:78 var
+R7405:7414 RSICycle <> Transition:76 ind
+R7420:7427 RSICycle <> mk_state def
+R7429:7437 RSICycle <> ANALYZING constr
+R7464:7466 Coq.Init.Peano <> ::nat_scope:x_'+'_x not
+R7444:7462 RSICycle <> state_current_cycle proj
+R7440:7441 RSICycle <> st:78 var
+R7472:7474 Coq.Init.Datatypes <> nil constr
+R7476:7483 RSICycle <> Proposal rec
+R7490:7505 RSICycle <> state_exec_auths proj
+R7486:7487 RSICycle <> st:78 var
+R7512:7529 RSICycle <> state_review_auths proj
+R7508:7509 RSICycle <> st:78 var
+R7536:7550 RSICycle <> state_pub_auths proj
+R7532:7533 RSICycle <> st:78 var
+R7557:7577 RSICycle <> state_applied_changes proj
+R7553:7554 RSICycle <> st:78 var
+R7584:7602 RSICycle <> state_baseline_hash proj
+R7580:7581 RSICycle <> st:78 var
+R7609:7629 RSICycle <> state_proposal_hashes proj
+R7605:7606 RSICycle <> st:78 var
+R7636:7651 RSICycle <> state_terminated proj
+R7632:7633 RSICycle <> st:78 var
+R7416:7417 RSICycle <> st:78 var
+binder 7684:7685 <> st:79
+R7720:7727 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R7708:7710 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R7696:7706 RSICycle <> state_cycle proj
+R7692:7693 RSICycle <> st:79 var
+R7711:7719 RSICycle <> ANALYZING constr
+R7728:7737 RSICycle <> Transition:76 ind
+R7743:7750 RSICycle <> mk_state def
+R7752:7760 RSICycle <> PROPOSING constr
+R7766:7784 RSICycle <> state_current_cycle proj
+R7762:7763 RSICycle <> st:79 var
+R7791:7805 RSICycle <> state_proposals proj
+R7787:7788 RSICycle <> st:79 var
+R7812:7827 RSICycle <> state_exec_auths proj
+R7808:7809 RSICycle <> st:79 var
+R7834:7851 RSICycle <> state_review_auths proj
+R7830:7831 RSICycle <> st:79 var
+R7858:7872 RSICycle <> state_pub_auths proj
+R7854:7855 RSICycle <> st:79 var
+R7879:7899 RSICycle <> state_applied_changes proj
+R7875:7876 RSICycle <> st:79 var
+R7906:7924 RSICycle <> state_baseline_hash proj
+R7902:7903 RSICycle <> st:79 var
+R7931:7951 RSICycle <> state_proposal_hashes proj
+R7927:7928 RSICycle <> st:79 var
+R7958:7973 RSICycle <> state_terminated proj
+R7954:7955 RSICycle <> st:79 var
+R7739:7740 RSICycle <> st:79 var
+binder 8007:8008 <> st:80
+binder 8010:8012 <> pid:81
+binder 8014:8017 <> hash:82
+binder 8019:8025 <> changes:83
+R8060:8067 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R8048:8050 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R8036:8046 RSICycle <> state_cycle proj
+R8032:8033 RSICycle <> st:80 var
+R8051:8059 RSICycle <> PROPOSING constr
+R8153:8160 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R8068:8069 Coq.Init.Logic <> ::type_scope:'~'_x not
+R8070:8070 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R8145:8148 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R8071:8077 Coq.Lists.List <> existsb def
+R8129:8143 RSICycle <> state_proposals proj
+R8125:8126 RSICycle <> st:80 var
+R8088:8095 RSICycle <> Proposal rec
+binder 8084:8084 <> p:84
+R8100:8106 Coq.Arith.PeanoNat Nat eqb def
+R8111:8117 RSICycle <> prop_id proj
+R8108:8108 RSICycle <> p:84 var
+R8120:8122 RSICycle <> pid:81 var
+R8149:8152 Coq.Init.Datatypes <> true constr
+R8161:8170 RSICycle <> Transition:76 ind
+R8176:8183 RSICycle <> mk_state def
+R8189:8199 RSICycle <> state_cycle proj
+R8185:8186 RSICycle <> st:80 var
+R8206:8224 RSICycle <> state_current_cycle proj
+R8202:8203 RSICycle <> st:80 var
+R8264:8267 Coq.Init.Datatypes <> ::list_scope:x_'::'_x not
+R8228:8238 RSICycle <> mk_proposal def
+R8240:8242 RSICycle <> pid:81 var
+R8244:8247 RSICycle <> hash:82 var
+R8249:8255 RSICycle <> Pending constr
+R8257:8263 RSICycle <> changes:83 var
+R8272:8286 RSICycle <> state_proposals proj
+R8268:8269 RSICycle <> st:80 var
+R8294:8309 RSICycle <> state_exec_auths proj
+R8290:8291 RSICycle <> st:80 var
+R8316:8333 RSICycle <> state_review_auths proj
+R8312:8313 RSICycle <> st:80 var
+R8340:8354 RSICycle <> state_pub_auths proj
+R8336:8337 RSICycle <> st:80 var
+R8361:8381 RSICycle <> state_applied_changes proj
+R8357:8358 RSICycle <> st:80 var
+R8388:8406 RSICycle <> state_baseline_hash proj
+R8384:8385 RSICycle <> st:80 var
+R8413:8433 RSICycle <> state_proposal_hashes proj
+R8409:8410 RSICycle <> st:80 var
+R8440:8455 RSICycle <> state_terminated proj
+R8436:8437 RSICycle <> st:80 var
+R8172:8173 RSICycle <> st:80 var
+binder 8486:8487 <> st:85
+binder 8489:8491 <> pid:86
+R8505:8510 Coq.Strings.String <> string ind
+binder 8494:8501 <> approver:87
+R8560:8567 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R8534:8536 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R8522:8532 RSICycle <> state_cycle proj
+R8518:8519 RSICycle <> st:85 var
+R8537:8559 RSICycle <> AWAITING_EXECUTION_AUTH constr
+R8720:8727 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R8568:8568 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R8712:8715 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R8569:8575 Coq.Lists.List <> existsb def
+R8696:8710 RSICycle <> state_proposals proj
+R8692:8693 RSICycle <> st:85 var
+R8586:8593 RSICycle <> Proposal rec
+binder 8582:8582 <> p:88
+R8598:8601 Coq.Init.Datatypes <> andb def
+R8639:8649 RSICycle <> prop_status proj
+R8636:8636 RSICycle <> p:88 var
+R8657:8663 RSICycle <> Pending constr
+R8668:8671 Coq.Init.Datatypes <> true constr
+R8680:8684 Coq.Init.Datatypes <> false constr
+R8604:8610 Coq.Arith.PeanoNat Nat eqb def
+R8615:8621 RSICycle <> prop_id proj
+R8612:8612 RSICycle <> p:88 var
+R8624:8626 RSICycle <> pid:86 var
+R8716:8719 Coq.Init.Datatypes <> true constr
+R8928:8935 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R8728:8728 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R8919:8922 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R8729:8735 Coq.Lists.List <> existsb def
+R8902:8917 RSICycle <> state_exec_auths proj
+R8898:8899 RSICycle <> st:85 var
+R8746:8758 RSICycle <> Authorization rec
+binder 8742:8742 <> a:89
+R8763:8766 Coq.Init.Datatypes <> andb def
+R8804:8807 Coq.Init.Datatypes <> andb def
+R8876:8879 Coq.Init.Datatypes <> negb def
+R8884:8892 RSICycle <> auth_used proj
+R8881:8881 RSICycle <> a:89 var
+R8819:8827 RSICycle <> auth_type proj
+R8816:8816 RSICycle <> a:89 var
+R8835:8847 RSICycle <> ExecutionAuth constr
+R8852:8855 Coq.Init.Datatypes <> true constr
+R8864:8868 Coq.Init.Datatypes <> false constr
+R8769:8775 Coq.Arith.PeanoNat Nat eqb def
+R8780:8795 RSICycle <> auth_proposal_id proj
+R8777:8777 RSICycle <> a:89 var
+R8798:8800 RSICycle <> pid:86 var
+R8923:8927 Coq.Init.Datatypes <> false constr
+R8936:8945 RSICycle <> Transition:76 ind
+R8951:8958 RSICycle <> mk_state def
+R8964:8974 RSICycle <> state_cycle proj
+R8960:8961 RSICycle <> st:85 var
+R8981:8999 RSICycle <> state_current_cycle proj
+R8977:8978 RSICycle <> st:85 var
+R9006:9020 RSICycle <> state_proposals proj
+R9002:9003 RSICycle <> st:85 var
+R9024:9024 Coq.Init.Datatypes <> ::list_scope:x_'::'_x not
+R9130:9134 Coq.Init.Datatypes <> ::list_scope:x_'::'_x not
+R9117:9129 RSICycle <> Authorization rec
+R9025:9040 RSICycle <> mk_authorization def
+R9076:9078 Coq.Init.Peano <> ::nat_scope:x_'+'_x not
+R9043:9053 Coq.Lists.List <> length abbrev
+R9059:9074 RSICycle <> state_exec_auths proj
+R9055:9056 RSICycle <> st:85 var
+R9082:9084 RSICycle <> pid:86 var
+R9086:9093 RSICycle <> approver:87 var
+R9095:9107 RSICycle <> ExecutionAuth constr
+R9109:9113 Coq.Init.Datatypes <> false constr
+R9139:9154 RSICycle <> state_exec_auths proj
+R9135:9136 RSICycle <> st:85 var
+R9162:9179 RSICycle <> state_review_auths proj
+R9158:9159 RSICycle <> st:85 var
+R9186:9200 RSICycle <> state_pub_auths proj
+R9182:9183 RSICycle <> st:85 var
+R9207:9227 RSICycle <> state_applied_changes proj
+R9203:9204 RSICycle <> st:85 var
+R9234:9252 RSICycle <> state_baseline_hash proj
+R9230:9231 RSICycle <> st:85 var
+R9259:9279 RSICycle <> state_proposal_hashes proj
+R9255:9256 RSICycle <> st:85 var
+R9286:9301 RSICycle <> state_terminated proj
+R9282:9283 RSICycle <> st:85 var
+R8947:8948 RSICycle <> st:85 var
+binder 9334:9335 <> st:90
+binder 9337:9339 <> pid:91
+R9388:9395 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R9362:9364 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R9350:9360 RSICycle <> state_cycle proj
+R9346:9347 RSICycle <> st:90 var
+R9365:9387 RSICycle <> AWAITING_EXECUTION_AUTH constr
+R9548:9555 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R9396:9396 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R9540:9543 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R9397:9403 Coq.Lists.List <> existsb def
+R9524:9538 RSICycle <> state_proposals proj
+R9520:9521 RSICycle <> st:90 var
+R9414:9421 RSICycle <> Proposal rec
+binder 9410:9410 <> p:92
+R9426:9429 Coq.Init.Datatypes <> andb def
+R9467:9477 RSICycle <> prop_status proj
+R9464:9464 RSICycle <> p:92 var
+R9485:9491 RSICycle <> Pending constr
+R9496:9499 Coq.Init.Datatypes <> true constr
+R9508:9512 Coq.Init.Datatypes <> false constr
+R9432:9438 Coq.Arith.PeanoNat Nat eqb def
+R9443:9449 RSICycle <> prop_id proj
+R9440:9440 RSICycle <> p:92 var
+R9452:9454 RSICycle <> pid:91 var
+R9544:9547 Coq.Init.Datatypes <> true constr
+R9594:9601 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R9587:9589 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R9556:9579 RSICycle <> has_valid_execution_auth def
+R9581:9582 RSICycle <> st:90 var
+R9584:9586 RSICycle <> pid:91 var
+R9590:9593 Coq.Init.Datatypes <> true constr
+R9602:9611 RSICycle <> Transition:76 ind
+R9617:9624 RSICycle <> mk_state def
+R9626:9645 RSICycle <> AWAITING_REVIEW_AUTH constr
+R9651:9669 RSICycle <> state_current_cycle proj
+R9647:9648 RSICycle <> st:90 var
+R9679:9681 Coq.Lists.List <> map def
+R9800:9814 RSICycle <> state_proposals proj
+R9796:9797 RSICycle <> st:90 var
+binder 9688:9688 <> p:93
+R9696:9702 Coq.Arith.PeanoNat Nat eqb def
+R9707:9713 RSICycle <> prop_id proj
+R9704:9704 RSICycle <> p:93 var
+R9716:9718 RSICycle <> pid:91 var
+R9793:9793 RSICycle <> p:93 var
+R9725:9735 RSICycle <> mk_proposal def
+R9740:9746 RSICycle <> prop_id proj
+R9737:9737 RSICycle <> p:93 var
+R9752:9760 RSICycle <> prop_hash proj
+R9749:9749 RSICycle <> p:93 var
+R9763:9769 RSICycle <> Applied constr
+R9774:9785 RSICycle <> prop_changes proj
+R9771:9771 RSICycle <> p:93 var
+R9825:9827 Coq.Lists.List <> map def
+R10080:10095 RSICycle <> state_exec_auths proj
+R10076:10077 RSICycle <> st:90 var
+binder 9834:9834 <> a:94
+R9842:9845 Coq.Init.Datatypes <> andb def
+R9883:9886 Coq.Init.Datatypes <> andb def
+R9955:9958 Coq.Init.Datatypes <> negb def
+R9963:9971 RSICycle <> auth_used proj
+R9960:9960 RSICycle <> a:94 var
+R9898:9906 RSICycle <> auth_type proj
+R9895:9895 RSICycle <> a:94 var
+R9914:9926 RSICycle <> ExecutionAuth constr
+R9931:9934 Coq.Init.Datatypes <> true constr
+R9943:9947 Coq.Init.Datatypes <> false constr
+R9848:9854 Coq.Arith.PeanoNat Nat eqb def
+R9859:9874 RSICycle <> auth_proposal_id proj
+R9856:9856 RSICycle <> a:94 var
+R9877:9879 RSICycle <> pid:91 var
+R10073:10073 RSICycle <> a:94 var
+R9981:9996 RSICycle <> mk_authorization def
+R10001:10007 RSICycle <> auth_id proj
+R9998:9998 RSICycle <> a:94 var
+R10013:10028 RSICycle <> auth_proposal_id proj
+R10010:10010 RSICycle <> a:94 var
+R10034:10046 RSICycle <> auth_approver proj
+R10031:10031 RSICycle <> a:94 var
+R10052:10060 RSICycle <> auth_type proj
+R10049:10049 RSICycle <> a:94 var
+R10063:10066 Coq.Init.Datatypes <> true constr
+R10109:10126 RSICycle <> state_review_auths proj
+R10105:10106 RSICycle <> st:90 var
+R10139:10153 RSICycle <> state_pub_auths proj
+R10135:10136 RSICycle <> st:90 var
+R10172:10175 Coq.Init.Datatypes <> ::list_scope:x_'::'_x not
+R10180:10200 RSICycle <> state_applied_changes proj
+R10176:10177 RSICycle <> st:90 var
+R10214:10232 RSICycle <> state_baseline_hash proj
+R10210:10211 RSICycle <> st:90 var
+R10245:10265 RSICycle <> state_proposal_hashes proj
+R10241:10242 RSICycle <> st:90 var
+R10278:10293 RSICycle <> state_terminated proj
+R10274:10275 RSICycle <> st:90 var
+R9613:9614 RSICycle <> st:90 var
+binder 10326:10327 <> st:95
+binder 10329:10331 <> pid:96
+R10345:10350 Coq.Strings.String <> string ind
+binder 10334:10341 <> approver:97
+R10397:10404 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R10374:10376 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R10362:10372 RSICycle <> state_cycle proj
+R10358:10359 RSICycle <> st:95 var
+R10377:10396 RSICycle <> AWAITING_REVIEW_AUTH constr
+R10557:10564 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R10405:10405 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R10549:10552 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R10406:10412 Coq.Lists.List <> existsb def
+R10533:10547 RSICycle <> state_proposals proj
+R10529:10530 RSICycle <> st:95 var
+R10423:10430 RSICycle <> Proposal rec
+binder 10419:10419 <> p:98
+R10435:10438 Coq.Init.Datatypes <> andb def
+R10476:10486 RSICycle <> prop_status proj
+R10473:10473 RSICycle <> p:98 var
+R10494:10500 RSICycle <> Applied constr
+R10505:10508 Coq.Init.Datatypes <> true constr
+R10517:10521 Coq.Init.Datatypes <> false constr
+R10441:10447 Coq.Arith.PeanoNat Nat eqb def
+R10452:10458 RSICycle <> prop_id proj
+R10449:10449 RSICycle <> p:98 var
+R10461:10463 RSICycle <> pid:96 var
+R10553:10556 Coq.Init.Datatypes <> true constr
+R10764:10771 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R10565:10565 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R10755:10758 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R10566:10572 Coq.Lists.List <> existsb def
+R10736:10753 RSICycle <> state_review_auths proj
+R10732:10733 RSICycle <> st:95 var
+R10583:10595 RSICycle <> Authorization rec
+binder 10579:10579 <> a:99
+R10600:10603 Coq.Init.Datatypes <> andb def
+R10641:10644 Coq.Init.Datatypes <> andb def
+R10710:10713 Coq.Init.Datatypes <> negb def
+R10718:10726 RSICycle <> auth_used proj
+R10715:10715 RSICycle <> a:99 var
+R10656:10664 RSICycle <> auth_type proj
+R10653:10653 RSICycle <> a:99 var
+R10672:10681 RSICycle <> ReviewAuth constr
+R10686:10689 Coq.Init.Datatypes <> true constr
+R10698:10702 Coq.Init.Datatypes <> false constr
+R10606:10612 Coq.Arith.PeanoNat Nat eqb def
+R10617:10632 RSICycle <> auth_proposal_id proj
+R10614:10614 RSICycle <> a:99 var
+R10635:10637 RSICycle <> pid:96 var
+R10759:10763 Coq.Init.Datatypes <> false constr
+R10772:10781 RSICycle <> Transition:76 ind
+R10787:10794 RSICycle <> mk_state def
+R10800:10810 RSICycle <> state_cycle proj
+R10796:10797 RSICycle <> st:95 var
+R10817:10835 RSICycle <> state_current_cycle proj
+R10813:10814 RSICycle <> st:95 var
+R10842:10856 RSICycle <> state_proposals proj
+R10838:10839 RSICycle <> st:95 var
+R10863:10878 RSICycle <> state_exec_auths proj
+R10859:10860 RSICycle <> st:95 var
+R10888:10888 Coq.Init.Datatypes <> ::list_scope:x_'::'_x not
+R10993:10997 Coq.Init.Datatypes <> ::list_scope:x_'::'_x not
+R10980:10992 RSICycle <> Authorization rec
+R10889:10904 RSICycle <> mk_authorization def
+R10942:10944 Coq.Init.Peano <> ::nat_scope:x_'+'_x not
+R10907:10917 Coq.Lists.List <> length abbrev
+R10923:10940 RSICycle <> state_review_auths proj
+R10919:10920 RSICycle <> st:95 var
+R10948:10950 RSICycle <> pid:96 var
+R10952:10959 RSICycle <> approver:97 var
+R10961:10970 RSICycle <> ReviewAuth constr
+R10972:10976 Coq.Init.Datatypes <> false constr
+R11002:11019 RSICycle <> state_review_auths proj
+R10998:10999 RSICycle <> st:95 var
+R11033:11047 RSICycle <> state_pub_auths proj
+R11029:11030 RSICycle <> st:95 var
+R11054:11074 RSICycle <> state_applied_changes proj
+R11050:11051 RSICycle <> st:95 var
+R11081:11099 RSICycle <> state_baseline_hash proj
+R11077:11078 RSICycle <> st:95 var
+R11106:11126 RSICycle <> state_proposal_hashes proj
+R11102:11103 RSICycle <> st:95 var
+R11133:11148 RSICycle <> state_terminated proj
+R11129:11130 RSICycle <> st:95 var
+R10783:10784 RSICycle <> st:95 var
+binder 11180:11181 <> st:100
+binder 11183:11185 <> pid:101
+R11231:11238 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R11208:11210 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R11196:11206 RSICycle <> state_cycle proj
+R11192:11193 RSICycle <> st:100 var
+R11211:11230 RSICycle <> AWAITING_REVIEW_AUTH constr
+R11391:11398 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R11239:11239 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R11383:11386 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R11240:11246 Coq.Lists.List <> existsb def
+R11367:11381 RSICycle <> state_proposals proj
+R11363:11364 RSICycle <> st:100 var
+R11257:11264 RSICycle <> Proposal rec
+binder 11253:11253 <> p:102
+R11269:11272 Coq.Init.Datatypes <> andb def
+R11310:11320 RSICycle <> prop_status proj
+R11307:11307 RSICycle <> p:102 var
+R11328:11334 RSICycle <> Applied constr
+R11339:11342 Coq.Init.Datatypes <> true constr
+R11351:11355 Coq.Init.Datatypes <> false constr
+R11275:11281 Coq.Arith.PeanoNat Nat eqb def
+R11286:11292 RSICycle <> prop_id proj
+R11283:11283 RSICycle <> p:102 var
+R11295:11297 RSICycle <> pid:101 var
+R11387:11390 Coq.Init.Datatypes <> true constr
+R11434:11441 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R11427:11429 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R11399:11419 RSICycle <> has_valid_review_auth def
+R11421:11422 RSICycle <> st:100 var
+R11424:11426 RSICycle <> pid:101 var
+R11430:11433 Coq.Init.Datatypes <> true constr
+R11442:11451 RSICycle <> Transition:76 ind
+R11457:11464 RSICycle <> mk_state def
+R11466:11490 RSICycle <> AWAITING_PUBLICATION_AUTH constr
+R11496:11514 RSICycle <> state_current_cycle proj
+R11492:11493 RSICycle <> st:100 var
+R11524:11526 Coq.Lists.List <> map def
+R11646:11660 RSICycle <> state_proposals proj
+R11642:11643 RSICycle <> st:100 var
+binder 11533:11533 <> p:103
+R11541:11547 Coq.Arith.PeanoNat Nat eqb def
+R11552:11558 RSICycle <> prop_id proj
+R11549:11549 RSICycle <> p:103 var
+R11561:11563 RSICycle <> pid:101 var
+R11639:11639 RSICycle <> p:103 var
+R11570:11580 RSICycle <> mk_proposal def
+R11585:11591 RSICycle <> prop_id proj
+R11582:11582 RSICycle <> p:103 var
+R11597:11605 RSICycle <> prop_hash proj
+R11594:11594 RSICycle <> p:103 var
+R11608:11615 RSICycle <> Approved constr
+R11620:11631 RSICycle <> prop_changes proj
+R11617:11617 RSICycle <> p:103 var
+R11674:11689 RSICycle <> state_exec_auths proj
+R11670:11671 RSICycle <> st:100 var
+R11699:11701 Coq.Lists.List <> map def
+R11951:11968 RSICycle <> state_review_auths proj
+R11947:11948 RSICycle <> st:100 var
+binder 11708:11708 <> a:104
+R11716:11719 Coq.Init.Datatypes <> andb def
+R11757:11760 Coq.Init.Datatypes <> andb def
+R11826:11829 Coq.Init.Datatypes <> negb def
+R11834:11842 RSICycle <> auth_used proj
+R11831:11831 RSICycle <> a:104 var
+R11772:11780 RSICycle <> auth_type proj
+R11769:11769 RSICycle <> a:104 var
+R11788:11797 RSICycle <> ReviewAuth constr
+R11802:11805 Coq.Init.Datatypes <> true constr
+R11814:11818 Coq.Init.Datatypes <> false constr
+R11722:11728 Coq.Arith.PeanoNat Nat eqb def
+R11733:11748 RSICycle <> auth_proposal_id proj
+R11730:11730 RSICycle <> a:104 var
+R11751:11753 RSICycle <> pid:101 var
+R11944:11944 RSICycle <> a:104 var
+R11852:11867 RSICycle <> mk_authorization def
+R11872:11878 RSICycle <> auth_id proj
+R11869:11869 RSICycle <> a:104 var
+R11884:11899 RSICycle <> auth_proposal_id proj
+R11881:11881 RSICycle <> a:104 var
+R11905:11917 RSICycle <> auth_approver proj
+R11902:11902 RSICycle <> a:104 var
+R11923:11931 RSICycle <> auth_type proj
+R11920:11920 RSICycle <> a:104 var
+R11934:11937 Coq.Init.Datatypes <> true constr
+R11982:11996 RSICycle <> state_pub_auths proj
+R11978:11979 RSICycle <> st:100 var
+R12009:12029 RSICycle <> state_applied_changes proj
+R12005:12006 RSICycle <> st:100 var
+R12042:12060 RSICycle <> state_baseline_hash proj
+R12038:12039 RSICycle <> st:100 var
+R12073:12093 RSICycle <> state_proposal_hashes proj
+R12069:12070 RSICycle <> st:100 var
+R12106:12121 RSICycle <> state_terminated proj
+R12102:12103 RSICycle <> st:100 var
+R11453:11454 RSICycle <> st:100 var
+binder 12153:12154 <> st:105
+binder 12156:12158 <> pid:106
+R12204:12211 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R12181:12183 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R12169:12179 RSICycle <> state_cycle proj
+R12165:12166 RSICycle <> st:105 var
+R12184:12203 RSICycle <> AWAITING_REVIEW_AUTH constr
+R12364:12371 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R12212:12212 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R12356:12359 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R12213:12219 Coq.Lists.List <> existsb def
+R12340:12354 RSICycle <> state_proposals proj
+R12336:12337 RSICycle <> st:105 var
+R12230:12237 RSICycle <> Proposal rec
+binder 12226:12226 <> p:107
+R12242:12245 Coq.Init.Datatypes <> andb def
+R12283:12293 RSICycle <> prop_status proj
+R12280:12280 RSICycle <> p:107 var
+R12301:12307 RSICycle <> Applied constr
+R12312:12315 Coq.Init.Datatypes <> true constr
+R12324:12328 Coq.Init.Datatypes <> false constr
+R12248:12254 Coq.Arith.PeanoNat Nat eqb def
+R12259:12265 RSICycle <> prop_id proj
+R12256:12256 RSICycle <> p:107 var
+R12268:12270 RSICycle <> pid:106 var
+R12360:12363 Coq.Init.Datatypes <> true constr
+R12407:12414 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R12400:12402 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R12372:12392 RSICycle <> has_valid_review_auth def
+R12394:12395 RSICycle <> st:105 var
+R12397:12399 RSICycle <> pid:106 var
+R12403:12406 Coq.Init.Datatypes <> true constr
+R12415:12424 RSICycle <> Transition:76 ind
+R12430:12437 RSICycle <> mk_state def
+R12439:12461 RSICycle <> AWAITING_EXECUTION_AUTH constr
+R12467:12485 RSICycle <> state_current_cycle proj
+R12463:12464 RSICycle <> st:105 var
+R12495:12497 Coq.Lists.List <> map def
+R12617:12631 RSICycle <> state_proposals proj
+R12613:12614 RSICycle <> st:105 var
+binder 12504:12504 <> p:108
+R12512:12518 Coq.Arith.PeanoNat Nat eqb def
+R12523:12529 RSICycle <> prop_id proj
+R12520:12520 RSICycle <> p:108 var
+R12532:12534 RSICycle <> pid:106 var
+R12610:12610 RSICycle <> p:108 var
+R12541:12551 RSICycle <> mk_proposal def
+R12556:12562 RSICycle <> prop_id proj
+R12553:12553 RSICycle <> p:108 var
+R12568:12576 RSICycle <> prop_hash proj
+R12565:12565 RSICycle <> p:108 var
+R12579:12586 RSICycle <> Rejected constr
+R12591:12602 RSICycle <> prop_changes proj
+R12588:12588 RSICycle <> p:108 var
+R12645:12660 RSICycle <> state_exec_auths proj
+R12641:12642 RSICycle <> st:105 var
+R12670:12672 Coq.Lists.List <> map def
+R12922:12939 RSICycle <> state_review_auths proj
+R12918:12919 RSICycle <> st:105 var
+binder 12679:12679 <> a:109
+R12687:12690 Coq.Init.Datatypes <> andb def
+R12728:12731 Coq.Init.Datatypes <> andb def
+R12797:12800 Coq.Init.Datatypes <> negb def
+R12805:12813 RSICycle <> auth_used proj
+R12802:12802 RSICycle <> a:109 var
+R12743:12751 RSICycle <> auth_type proj
+R12740:12740 RSICycle <> a:109 var
+R12759:12768 RSICycle <> ReviewAuth constr
+R12773:12776 Coq.Init.Datatypes <> true constr
+R12785:12789 Coq.Init.Datatypes <> false constr
+R12693:12699 Coq.Arith.PeanoNat Nat eqb def
+R12704:12719 RSICycle <> auth_proposal_id proj
+R12701:12701 RSICycle <> a:109 var
+R12722:12724 RSICycle <> pid:106 var
+R12915:12915 RSICycle <> a:109 var
+R12823:12838 RSICycle <> mk_authorization def
+R12843:12849 RSICycle <> auth_id proj
+R12840:12840 RSICycle <> a:109 var
+R12855:12870 RSICycle <> auth_proposal_id proj
+R12852:12852 RSICycle <> a:109 var
+R12876:12888 RSICycle <> auth_approver proj
+R12873:12873 RSICycle <> a:109 var
+R12894:12902 RSICycle <> auth_type proj
+R12891:12891 RSICycle <> a:109 var
+R12905:12908 Coq.Init.Datatypes <> true constr
+R12953:12967 RSICycle <> state_pub_auths proj
+R12949:12950 RSICycle <> st:105 var
+R12980:13000 RSICycle <> state_applied_changes proj
+R12976:12977 RSICycle <> st:105 var
+R13013:13031 RSICycle <> state_baseline_hash proj
+R13009:13010 RSICycle <> st:105 var
+R13044:13064 RSICycle <> state_proposal_hashes proj
+R13040:13041 RSICycle <> st:105 var
+R13077:13092 RSICycle <> state_terminated proj
+R13073:13074 RSICycle <> st:105 var
+R12426:12427 RSICycle <> st:105 var
+binder 13122:13123 <> st:110
+binder 13125:13127 <> pid:111
+R13141:13146 Coq.Strings.String <> string ind
+binder 13130:13137 <> approver:112
+R13198:13205 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R13170:13172 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R13158:13168 RSICycle <> state_cycle proj
+R13154:13155 RSICycle <> st:110 var
+R13173:13197 RSICycle <> AWAITING_PUBLICATION_AUTH constr
+R13359:13366 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R13206:13206 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R13351:13354 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R13207:13213 Coq.Lists.List <> existsb def
+R13335:13349 RSICycle <> state_proposals proj
+R13331:13332 RSICycle <> st:110 var
+R13224:13231 RSICycle <> Proposal rec
+binder 13220:13220 <> p:113
+R13236:13239 Coq.Init.Datatypes <> andb def
+R13277:13287 RSICycle <> prop_status proj
+R13274:13274 RSICycle <> p:113 var
+R13295:13302 RSICycle <> Approved constr
+R13307:13310 Coq.Init.Datatypes <> true constr
+R13319:13323 Coq.Init.Datatypes <> false constr
+R13242:13248 Coq.Arith.PeanoNat Nat eqb def
+R13253:13259 RSICycle <> prop_id proj
+R13250:13250 RSICycle <> p:113 var
+R13262:13264 RSICycle <> pid:111 var
+R13355:13358 Coq.Init.Datatypes <> true constr
+R13568:13575 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R13367:13367 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R13559:13562 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R13368:13374 Coq.Lists.List <> existsb def
+R13543:13557 RSICycle <> state_pub_auths proj
+R13539:13540 RSICycle <> st:110 var
+R13385:13397 RSICycle <> Authorization rec
+binder 13381:13381 <> a:114
+R13402:13405 Coq.Init.Datatypes <> andb def
+R13443:13446 Coq.Init.Datatypes <> andb def
+R13517:13520 Coq.Init.Datatypes <> negb def
+R13525:13533 RSICycle <> auth_used proj
+R13522:13522 RSICycle <> a:114 var
+R13458:13466 RSICycle <> auth_type proj
+R13455:13455 RSICycle <> a:114 var
+R13474:13488 RSICycle <> PublicationAuth constr
+R13493:13496 Coq.Init.Datatypes <> true constr
+R13505:13509 Coq.Init.Datatypes <> false constr
+R13408:13414 Coq.Arith.PeanoNat Nat eqb def
+R13419:13434 RSICycle <> auth_proposal_id proj
+R13416:13416 RSICycle <> a:114 var
+R13437:13439 RSICycle <> pid:111 var
+R13563:13567 Coq.Init.Datatypes <> false constr
+R13576:13585 RSICycle <> Transition:76 ind
+R13591:13598 RSICycle <> mk_state def
+R13604:13614 RSICycle <> state_cycle proj
+R13600:13601 RSICycle <> st:110 var
+R13621:13639 RSICycle <> state_current_cycle proj
+R13617:13618 RSICycle <> st:110 var
+R13646:13660 RSICycle <> state_proposals proj
+R13642:13643 RSICycle <> st:110 var
+R13667:13682 RSICycle <> state_exec_auths proj
+R13663:13664 RSICycle <> st:110 var
+R13689:13706 RSICycle <> state_review_auths proj
+R13685:13686 RSICycle <> st:110 var
+R13716:13716 Coq.Init.Datatypes <> ::list_scope:x_'::'_x not
+R13823:13827 Coq.Init.Datatypes <> ::list_scope:x_'::'_x not
+R13810:13822 RSICycle <> Authorization rec
+R13717:13732 RSICycle <> mk_authorization def
+R13767:13769 Coq.Init.Peano <> ::nat_scope:x_'+'_x not
+R13735:13745 Coq.Lists.List <> length abbrev
+R13751:13765 RSICycle <> state_pub_auths proj
+R13747:13748 RSICycle <> st:110 var
+R13773:13775 RSICycle <> pid:111 var
+R13777:13784 RSICycle <> approver:112 var
+R13786:13800 RSICycle <> PublicationAuth constr
+R13802:13806 Coq.Init.Datatypes <> false constr
+R13832:13846 RSICycle <> state_pub_auths proj
+R13828:13829 RSICycle <> st:110 var
+R13860:13880 RSICycle <> state_applied_changes proj
+R13856:13857 RSICycle <> st:110 var
+R13887:13905 RSICycle <> state_baseline_hash proj
+R13883:13884 RSICycle <> st:110 var
+R13912:13932 RSICycle <> state_proposal_hashes proj
+R13908:13909 RSICycle <> st:110 var
+R13939:13954 RSICycle <> state_terminated proj
+R13935:13936 RSICycle <> st:110 var
+R13587:13588 RSICycle <> st:110 var
+binder 13987:13988 <> st:115
+binder 13990:13992 <> pid:116
+R14043:14050 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R14015:14017 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R14003:14013 RSICycle <> state_cycle proj
+R13999:14000 RSICycle <> st:115 var
+R14018:14042 RSICycle <> AWAITING_PUBLICATION_AUTH constr
+R14204:14211 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R14051:14051 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R14196:14199 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R14052:14058 Coq.Lists.List <> existsb def
+R14180:14194 RSICycle <> state_proposals proj
+R14176:14177 RSICycle <> st:115 var
+R14069:14076 RSICycle <> Proposal rec
+binder 14065:14065 <> p:117
+R14081:14084 Coq.Init.Datatypes <> andb def
+R14122:14132 RSICycle <> prop_status proj
+R14119:14119 RSICycle <> p:117 var
+R14140:14147 RSICycle <> Approved constr
+R14152:14155 Coq.Init.Datatypes <> true constr
+R14164:14168 Coq.Init.Datatypes <> false constr
+R14087:14093 Coq.Arith.PeanoNat Nat eqb def
+R14098:14104 RSICycle <> prop_id proj
+R14095:14095 RSICycle <> p:117 var
+R14107:14109 RSICycle <> pid:116 var
+R14200:14203 Coq.Init.Datatypes <> true constr
+R14244:14251 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R14237:14239 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R14212:14229 RSICycle <> has_valid_pub_auth def
+R14231:14232 RSICycle <> st:115 var
+R14234:14236 RSICycle <> pid:116 var
+R14240:14243 Coq.Init.Datatypes <> true constr
+R14252:14261 RSICycle <> Transition:76 ind
+R14267:14274 RSICycle <> mk_state def
+R14276:14286 RSICycle <> PUBLICATING constr
+R14292:14310 RSICycle <> state_current_cycle proj
+R14288:14289 RSICycle <> st:115 var
+R14317:14331 RSICycle <> state_proposals proj
+R14313:14314 RSICycle <> st:115 var
+R14338:14353 RSICycle <> state_exec_auths proj
+R14334:14335 RSICycle <> st:115 var
+R14360:14377 RSICycle <> state_review_auths proj
+R14356:14357 RSICycle <> st:115 var
+R14387:14389 Coq.Lists.List <> map def
+R14644:14658 RSICycle <> state_pub_auths proj
+R14640:14641 RSICycle <> st:115 var
+binder 14396:14396 <> a:118
+R14404:14407 Coq.Init.Datatypes <> andb def
+R14445:14448 Coq.Init.Datatypes <> andb def
+R14519:14522 Coq.Init.Datatypes <> negb def
+R14527:14535 RSICycle <> auth_used proj
+R14524:14524 RSICycle <> a:118 var
+R14460:14468 RSICycle <> auth_type proj
+R14457:14457 RSICycle <> a:118 var
+R14476:14490 RSICycle <> PublicationAuth constr
+R14495:14498 Coq.Init.Datatypes <> true constr
+R14507:14511 Coq.Init.Datatypes <> false constr
+R14410:14416 Coq.Arith.PeanoNat Nat eqb def
+R14421:14436 RSICycle <> auth_proposal_id proj
+R14418:14418 RSICycle <> a:118 var
+R14439:14441 RSICycle <> pid:116 var
+R14637:14637 RSICycle <> a:118 var
+R14545:14560 RSICycle <> mk_authorization def
+R14565:14571 RSICycle <> auth_id proj
+R14562:14562 RSICycle <> a:118 var
+R14577:14592 RSICycle <> auth_proposal_id proj
+R14574:14574 RSICycle <> a:118 var
+R14598:14610 RSICycle <> auth_approver proj
+R14595:14595 RSICycle <> a:118 var
+R14616:14624 RSICycle <> auth_type proj
+R14613:14613 RSICycle <> a:118 var
+R14627:14630 Coq.Init.Datatypes <> true constr
+R14672:14692 RSICycle <> state_applied_changes proj
+R14668:14669 RSICycle <> st:115 var
+R14705:14723 RSICycle <> state_baseline_hash proj
+R14701:14702 RSICycle <> st:115 var
+R14736:14756 RSICycle <> state_proposal_hashes proj
+R14732:14733 RSICycle <> st:115 var
+R14769:14784 RSICycle <> state_terminated proj
+R14765:14766 RSICycle <> st:115 var
+R14263:14264 RSICycle <> st:115 var
+binder 14815:14816 <> st:119
+R14853:14860 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R14839:14841 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R14827:14837 RSICycle <> state_cycle proj
+R14823:14824 RSICycle <> st:119 var
+R14842:14852 RSICycle <> PUBLICATING constr
+R14861:14861 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R15024:15032 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+binder 14869:14869 <> p:120
+R14902:14912 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R14872:14878 Coq.Lists.List <> In def
+R14886:14900 RSICycle <> state_proposals proj
+R14882:14883 RSICycle <> st:119 var
+R14880:14880 RSICycle <> p:120 var
+R14913:14913 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R15016:15019 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R14923:14933 RSICycle <> prop_status proj
+R14920:14920 RSICycle <> p:120 var
+R14950:14957 RSICycle <> Approved constr
+R14962:14965 Coq.Init.Datatypes <> true constr
+R14976:14983 RSICycle <> Rejected constr
+R14988:14991 Coq.Init.Datatypes <> true constr
+R15007:15011 Coq.Init.Datatypes <> false constr
+R15020:15023 Coq.Init.Datatypes <> true constr
+R15033:15042 RSICycle <> Transition:76 ind
+R15048:15055 RSICycle <> mk_state def
+R15057:15065 RSICycle <> COMPLETED constr
+R15071:15089 RSICycle <> state_current_cycle proj
+R15067:15068 RSICycle <> st:119 var
+R15096:15110 RSICycle <> state_proposals proj
+R15092:15093 RSICycle <> st:119 var
+R15117:15132 RSICycle <> state_exec_auths proj
+R15113:15114 RSICycle <> st:119 var
+R15139:15156 RSICycle <> state_review_auths proj
+R15135:15136 RSICycle <> st:119 var
+R15163:15177 RSICycle <> state_pub_auths proj
+R15159:15160 RSICycle <> st:119 var
+R15184:15204 RSICycle <> state_applied_changes proj
+R15180:15181 RSICycle <> st:119 var
+R15211:15229 RSICycle <> state_baseline_hash proj
+R15207:15208 RSICycle <> st:119 var
+R15236:15256 RSICycle <> state_proposal_hashes proj
+R15232:15233 RSICycle <> st:119 var
+R15259:15262 Coq.Init.Datatypes <> true constr
+R15044:15045 RSICycle <> st:119 var
+binder 15288:15289 <> st:121
+R15296:15296 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R15326:15334 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R15313:15316 Coq.Init.Logic <> ::type_scope:x_'<>'_x not
+R15301:15311 RSICycle <> state_cycle proj
+R15297:15298 RSICycle <> st:121 var
+R15317:15325 RSICycle <> COMPLETED constr
+R15335:15335 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R15365:15373 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R15352:15355 Coq.Init.Logic <> ::type_scope:x_'<>'_x not
+R15340:15350 RSICycle <> state_cycle proj
+R15336:15337 RSICycle <> st:121 var
+R15356:15364 RSICycle <> CANCELLED constr
+R15374:15383 RSICycle <> Transition:76 ind
+R15389:15396 RSICycle <> mk_state def
+R15398:15403 RSICycle <> FAILED constr
+R15409:15427 RSICycle <> state_current_cycle proj
+R15405:15406 RSICycle <> st:121 var
+R15434:15448 RSICycle <> state_proposals proj
+R15430:15431 RSICycle <> st:121 var
+R15455:15470 RSICycle <> state_exec_auths proj
+R15451:15452 RSICycle <> st:121 var
+R15477:15494 RSICycle <> state_review_auths proj
+R15473:15474 RSICycle <> st:121 var
+R15501:15515 RSICycle <> state_pub_auths proj
+R15497:15498 RSICycle <> st:121 var
+R15522:15542 RSICycle <> state_applied_changes proj
+R15518:15519 RSICycle <> st:121 var
+R15549:15567 RSICycle <> state_baseline_hash proj
+R15545:15546 RSICycle <> st:121 var
+R15574:15594 RSICycle <> state_proposal_hashes proj
+R15570:15571 RSICycle <> st:121 var
+R15597:15600 Coq.Init.Datatypes <> true constr
+R15385:15386 RSICycle <> st:121 var
+binder 15628:15629 <> st:122
+R15636:15636 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R15666:15674 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R15653:15656 Coq.Init.Logic <> ::type_scope:x_'<>'_x not
+R15641:15651 RSICycle <> state_cycle proj
+R15637:15638 RSICycle <> st:122 var
+R15657:15665 RSICycle <> COMPLETED constr
+R15675:15675 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R15702:15710 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R15692:15695 Coq.Init.Logic <> ::type_scope:x_'<>'_x not
+R15680:15690 RSICycle <> state_cycle proj
+R15676:15677 RSICycle <> st:122 var
+R15696:15701 RSICycle <> FAILED constr
+R15711:15720 RSICycle <> Transition:76 ind
+R15726:15733 RSICycle <> mk_state def
+R15735:15743 RSICycle <> CANCELLED constr
+R15749:15767 RSICycle <> state_current_cycle proj
+R15745:15746 RSICycle <> st:122 var
+R15774:15788 RSICycle <> state_proposals proj
+R15770:15771 RSICycle <> st:122 var
+R15795:15810 RSICycle <> state_exec_auths proj
+R15791:15792 RSICycle <> st:122 var
+R15817:15834 RSICycle <> state_review_auths proj
+R15813:15814 RSICycle <> st:122 var
+R15841:15855 RSICycle <> state_pub_auths proj
+R15837:15838 RSICycle <> st:122 var
+R15862:15882 RSICycle <> state_applied_changes proj
+R15858:15859 RSICycle <> st:122 var
+R15889:15907 RSICycle <> state_baseline_hash proj
+R15885:15886 RSICycle <> st:122 var
+R15914:15934 RSICycle <> state_proposal_hashes proj
+R15910:15911 RSICycle <> st:122 var
+R15937:15940 Coq.Init.Datatypes <> true constr
+R15722:15723 RSICycle <> st:122 var
+binder 15965:15966 <> st:123
+R15997:16004 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R15989:15992 Coq.Init.Logic <> ::type_scope:x_'<>'_x not
+R15977:15987 RSICycle <> state_cycle proj
+R15973:15974 RSICycle <> st:123 var
+R15993:15996 RSICycle <> IDLE constr
+R16005:16014 RSICycle <> Transition:76 ind
+R16020:16027 RSICycle <> mk_state def
+R16029:16051 RSICycle <> AWAITING_EXECUTION_AUTH constr
+R16057:16075 RSICycle <> state_current_cycle proj
+R16053:16054 RSICycle <> st:123 var
+R16080:16082 Coq.Init.Datatypes <> nil constr
+R16084:16091 RSICycle <> Proposal rec
+R16096:16098 Coq.Init.Datatypes <> nil constr
+R16100:16112 RSICycle <> Authorization rec
+R16117:16119 Coq.Init.Datatypes <> nil constr
+R16121:16133 RSICycle <> Authorization rec
+R16138:16140 Coq.Init.Datatypes <> nil constr
+R16142:16154 RSICycle <> Authorization rec
+R16159:16161 Coq.Init.Datatypes <> nil constr
+R16163:16168 Coq.Strings.String <> string ind
+R16175:16193 RSICycle <> state_baseline_hash proj
+R16171:16172 RSICycle <> st:123 var
+R16198:16200 Coq.Init.Datatypes <> nil constr
+R16202:16204 Coq.Init.Datatypes <> nat ind
+R16211:16226 RSICycle <> state_terminated proj
+R16207:16208 RSICycle <> st:123 var
+R16016:16017 RSICycle <> st:123 var
+scheme 7253:7262 <> Transition_ind
+scheme 7253:7262 <> Transition_sind
+R16259:16268 RSICycle <> Transition ind
+not 16241:16241 <> :::x_'-->'_x
+prf 16450:16460 <> find_exists
+binder 16472:16472 <> A:124
+R16488:16491 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R16487:16487 RSICycle <> A:124 var
+R16492:16495 Coq.Init.Datatypes <> bool ind
+binder 16483:16483 <> P:125
+R16503:16506 Coq.Init.Datatypes <> list ind
+R16508:16508 RSICycle <> A:124 var
+binder 16499:16499 <> l:126
+R16516:16516 RSICycle <> A:124 var
+binder 16512:16512 <> x:127
+R16533:16536 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R16522:16528 Coq.Lists.List <> In def
+R16532:16532 RSICycle <> l:126 var
+R16530:16530 RSICycle <> x:127 var
+R16547:16550 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R16540:16542 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R16537:16537 RSICycle <> P:125 var
+R16539:16539 RSICycle <> x:127 var
+R16543:16546 Coq.Init.Datatypes <> true constr
+R16568:16572 Coq.Init.Logic <> ::type_scope:x_'\/'_x not
+R16614:16614 Coq.Init.Logic <> ::type_scope:x_'\/'_x not
+R16559:16561 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R16551:16554 Coq.Lists.List <> find def
+R16558:16558 RSICycle <> l:126 var
+R16556:16556 RSICycle <> P:125 var
+R16562:16565 Coq.Init.Datatypes <> Some constr
+R16567:16567 RSICycle <> x:127 var
+R16573:16579 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+R16581:16582 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+binder 16580:16580 <> y:128
+R16600:16603 Coq.Init.Logic <> ::type_scope:x_'/\'_x not
+R16591:16593 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R16583:16586 Coq.Lists.List <> find def
+R16590:16590 RSICycle <> l:126 var
+R16588:16588 RSICycle <> P:125 var
+R16594:16597 Coq.Init.Datatypes <> Some constr
+R16599:16599 RSICycle <> y:128 var
+R16607:16609 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R16604:16604 RSICycle <> P:125 var
+R16606:16606 RSICycle <> y:128 var
+R16610:16613 Coq.Init.Datatypes <> true constr
+prf 16634:16645 <> existsb_find
+binder 16657:16657 <> A:129
+R16673:16676 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R16672:16672 RSICycle <> A:129 var
+R16677:16680 Coq.Init.Datatypes <> bool ind
+binder 16668:16668 <> P:130
+R16688:16691 Coq.Init.Datatypes <> list ind
+R16693:16693 RSICycle <> A:129 var
+binder 16684:16684 <> l:131
+R16717:16720 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R16710:16712 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R16699:16705 Coq.Lists.List <> existsb def
+R16709:16709 RSICycle <> l:131 var
+R16707:16707 RSICycle <> P:130 var
+R16713:16716 Coq.Init.Datatypes <> true constr
+R16721:16727 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+R16729:16730 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+binder 16728:16728 <> x:132
+R16742:16745 Coq.Init.Logic <> ::type_scope:x_'/\'_x not
+R16731:16737 Coq.Lists.List <> In def
+R16741:16741 RSICycle <> l:131 var
+R16739:16739 RSICycle <> x:132 var
+R16756:16759 Coq.Init.Logic <> ::type_scope:x_'/\'_x not
+R16749:16751 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R16746:16746 RSICycle <> P:130 var
+R16748:16748 RSICycle <> x:132 var
+R16752:16755 Coq.Init.Datatypes <> true constr
+R16768:16770 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R16760:16763 Coq.Lists.List <> find def
+R16767:16767 RSICycle <> l:131 var
+R16765:16765 RSICycle <> P:130 var
+R16771:16774 Coq.Init.Datatypes <> Some constr
+R16776:16776 RSICycle <> x:132 var
+prf 16978:17000 <> NoUnauthorizedExecution
+R17024:17034 RSICycle <> SystemState rec
+binder 17014:17016 <> st1:133
+binder 17018:17020 <> st2:134
+R17044:17046 Coq.Init.Datatypes <> nat ind
+binder 17038:17040 <> pid:135
+R17065:17072 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R17057:17061 RSICycle <> :::x_'-->'_x not
+R17054:17056 RSICycle <> st1:133 var
+R17062:17064 RSICycle <> st2:134 var
+R17104:17112 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R17282:17282 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R17097:17099 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R17073:17088 RSICycle <> proposal_applied def
+R17090:17092 RSICycle <> st2:134 var
+R17094:17096 RSICycle <> pid:135 var
+R17100:17103 Coq.Init.Datatypes <> true constr
+R17113:17119 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+R17137:17144 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+R17124:17136 RSICycle <> Authorization rec
+binder 17120:17120 <> a:136
+R17177:17186 Coq.Init.Logic <> ::type_scope:x_'/\'_x not
+R17145:17151 Coq.Lists.List <> In def
+R17160:17175 RSICycle <> state_exec_auths proj
+R17155:17157 RSICycle <> st2:134 var
+R17153:17153 RSICycle <> a:136 var
+R17213:17222 Coq.Init.Logic <> ::type_scope:x_'/\'_x not
+R17207:17209 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R17190:17205 RSICycle <> auth_proposal_id proj
+R17187:17187 RSICycle <> a:136 var
+R17210:17212 RSICycle <> pid:135 var
+R17252:17261 Coq.Init.Logic <> ::type_scope:x_'/\'_x not
+R17236:17238 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R17226:17234 RSICycle <> auth_type proj
+R17223:17223 RSICycle <> a:136 var
+R17239:17251 RSICycle <> ExecutionAuth constr
+R17275:17277 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R17265:17273 RSICycle <> auth_used proj
+R17262:17262 RSICycle <> a:136 var
+R17278:17281 Coq.Init.Datatypes <> true constr
+prf 17488:17514 <> RollbackRestoresConsistency
+R17538:17548 RSICycle <> SystemState rec
+binder 17528:17530 <> st1:137
+binder 17532:17534 <> st2:138
+R17567:17574 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R17559:17563 RSICycle <> :::x_'-->'_x not
+R17556:17558 RSICycle <> st1:137 var
+R17564:17566 RSICycle <> st2:138 var
+R17575:17575 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R17793:17801 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R17579:17581 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R17576:17578 RSICycle <> st2:138 var
+R17582:17589 RSICycle <> mk_state def
+R17591:17613 RSICycle <> AWAITING_EXECUTION_AUTH constr
+R17620:17638 RSICycle <> state_current_cycle proj
+R17615:17617 RSICycle <> st1:137 var
+R17643:17645 Coq.Init.Datatypes <> nil constr
+R17647:17654 RSICycle <> Proposal rec
+R17659:17661 Coq.Init.Datatypes <> nil constr
+R17663:17675 RSICycle <> Authorization rec
+R17680:17682 Coq.Init.Datatypes <> nil constr
+R17684:17696 RSICycle <> Authorization rec
+R17701:17703 Coq.Init.Datatypes <> nil constr
+R17705:17717 RSICycle <> Authorization rec
+R17722:17724 Coq.Init.Datatypes <> nil constr
+R17726:17731 Coq.Strings.String <> string ind
+R17739:17757 RSICycle <> state_baseline_hash proj
+R17734:17736 RSICycle <> st1:137 var
+R17762:17764 Coq.Init.Datatypes <> nil constr
+R17766:17768 Coq.Init.Datatypes <> nat ind
+R17776:17791 RSICycle <> state_terminated proj
+R17771:17773 RSICycle <> st1:137 var
+R17829:17832 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R17844:17844 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R17807:17827 RSICycle <> state_applied_changes proj
+R17802:17804 RSICycle <> st2:138 var
+R17834:17836 Coq.Init.Datatypes <> nil constr
+R17838:17843 Coq.Strings.String <> string ind
+prf 18113:18134 <> HashIntegrityPreserved
+R18158:18168 RSICycle <> SystemState rec
+binder 18148:18150 <> st1:139
+binder 18152:18154 <> st2:140
+R18178:18180 Coq.Init.Datatypes <> nat ind
+binder 18172:18174 <> pid:141
+R18199:18206 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R18191:18195 RSICycle <> :::x_'-->'_x not
+R18188:18190 RSICycle <> st1:139 var
+R18196:18198 RSICycle <> st2:140 var
+R18207:18207 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R18281:18289 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R18208:18214 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+R18227:18228 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+R18219:18226 RSICycle <> Proposal rec
+binder 18215:18215 <> p:142
+R18260:18263 Coq.Init.Logic <> ::type_scope:x_'/\'_x not
+R18229:18235 Coq.Lists.List <> In def
+R18244:18258 RSICycle <> state_proposals proj
+R18239:18241 RSICycle <> st1:139 var
+R18237:18237 RSICycle <> p:142 var
+R18275:18277 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R18267:18273 RSICycle <> prop_id proj
+R18264:18264 RSICycle <> p:142 var
+R18278:18280 RSICycle <> pid:141 var
+R18290:18290 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R18364:18373 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R18639:18639 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R18291:18297 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+R18310:18311 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+R18302:18309 RSICycle <> Proposal rec
+binder 18298:18298 <> p:143
+R18343:18346 Coq.Init.Logic <> ::type_scope:x_'/\'_x not
+R18312:18318 Coq.Lists.List <> In def
+R18327:18341 RSICycle <> state_proposals proj
+R18322:18324 RSICycle <> st2:140 var
+R18320:18320 RSICycle <> p:143 var
+R18358:18360 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R18350:18356 RSICycle <> prop_id proj
+R18347:18347 RSICycle <> p:143 var
+R18361:18363 RSICycle <> pid:141 var
+R18384:18387 Coq.Lists.List <> find def
+R18429:18443 RSICycle <> state_proposals proj
+R18424:18426 RSICycle <> st1:139 var
+binder 18394:18394 <> p:144
+R18399:18405 Coq.Arith.PeanoNat Nat eqb def
+R18410:18416 RSICycle <> prop_id proj
+R18407:18407 RSICycle <> p:144 var
+R18419:18421 RSICycle <> pid:141 var
+binder 18378:18379 <> p1:145
+R18464:18467 Coq.Lists.List <> find def
+R18509:18523 RSICycle <> state_proposals proj
+R18504:18506 RSICycle <> st2:140 var
+binder 18474:18474 <> p:146
+R18479:18485 Coq.Arith.PeanoNat Nat eqb def
+R18490:18496 RSICycle <> prop_id proj
+R18487:18487 RSICycle <> p:146 var
+R18499:18501 RSICycle <> pid:141 var
+binder 18458:18459 <> p2:147
+R18544:18545 RSICycle <> p2:147 var
+R18540:18541 RSICycle <> p1:145 var
+R18559:18562 Coq.Init.Datatypes <> Some constr
+R18568:18571 Coq.Init.Datatypes <> Some constr
+R18593:18595 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R18583:18591 RSICycle <> prop_hash proj
+R18579:18580 RSICycle <> p1:145 var
+R18600:18608 RSICycle <> prop_hash proj
+R18596:18597 RSICycle <> p2:147 var
+R18626:18629 Coq.Init.Logic <> True ind
+def 18836:18848 <> cycle_measure
+R18856:18866 RSICycle <> SystemState rec
+binder 18851:18852 <> st:150
+R18871:18873 Coq.Init.Datatypes <> nat ind
+R18890:18900 RSICycle <> state_cycle proj
+R18886:18887 RSICycle <> st:150 var
+R18912:18915 RSICycle <> IDLE constr
+R18924:18926 Coq.Init.Peano <> ::nat_scope:x_'+'_x not
+R18931:18949 RSICycle <> state_current_cycle proj
+R18927:18928 RSICycle <> st:150 var
+R18956:18964 RSICycle <> ANALYZING constr
+R18977:18985 RSICycle <> PROPOSING constr
+R18998:19020 RSICycle <> AWAITING_EXECUTION_AUTH constr
+R19033:19044 RSICycle <> IMPLEMENTING constr
+R19057:19076 RSICycle <> AWAITING_REVIEW_AUTH constr
+R19089:19113 RSICycle <> AWAITING_PUBLICATION_AUTH constr
+R19126:19136 RSICycle <> PUBLICATING constr
+R19149:19157 RSICycle <> COMPLETED constr
+R19168:19173 RSICycle <> FAILED constr
+R19184:19192 RSICycle <> CANCELLED constr
+prf 19213:19229 <> measure_decreases
+binder 19242:19244 <> st1:151
+binder 19246:19248 <> st2:152
+R19266:19273 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R19258:19262 RSICycle <> :::x_'-->'_x not
+R19255:19257 RSICycle <> st1:151 var
+R19263:19265 RSICycle <> st2:152 var
+R19304:19311 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R19296:19298 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R19279:19294 RSICycle <> state_terminated proj
+R19274:19276 RSICycle <> st1:151 var
+R19299:19303 Coq.Init.Datatypes <> false constr
+R19342:19349 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R19334:19336 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R19317:19332 RSICycle <> state_terminated proj
+R19312:19314 RSICycle <> st2:152 var
+R19337:19341 Coq.Init.Datatypes <> false constr
+R19367:19369 Coq.Init.Peano <> ::nat_scope:x_'<'_x not
+R19350:19362 RSICycle <> cycle_measure def
+R19364:19366 RSICycle <> st2:152 var
+R19370:19382 RSICycle <> cycle_measure def
+R19384:19386 RSICycle <> st1:151 var
+prf 19408:19423 <> CycleTermination
+R19442:19452 RSICycle <> SystemState rec
+binder 19437:19438 <> st:153
+R19489:19496 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R19481:19483 Coq.Init.Logic <> ::type_scope:x_'='_x not
+R19464:19479 RSICycle <> state_terminated proj
+R19460:19461 RSICycle <> st:153 var
+R19484:19488 Coq.Init.Datatypes <> false constr
+R19526:19533 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R19513:19516 Coq.Init.Logic <> ::type_scope:x_'<>'_x not
+R19501:19511 RSICycle <> state_cycle proj
+R19497:19498 RSICycle <> st:153 var
+R19517:19525 RSICycle <> COMPLETED constr
+R19560:19567 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R19550:19553 Coq.Init.Logic <> ::type_scope:x_'<>'_x not
+R19538:19548 RSICycle <> state_cycle proj
+R19534:19535 RSICycle <> st:153 var
+R19554:19559 RSICycle <> FAILED constr
+R19597:19604 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R19584:19587 Coq.Init.Logic <> ::type_scope:x_'<>'_x not
+R19572:19582 RSICycle <> state_cycle proj
+R19568:19569 RSICycle <> st:153 var
+R19588:19596 RSICycle <> CANCELLED constr
+R19605:19611 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+R19613:19614 Coq.Init.Logic <> ::type_scope:'exists'_x_'..'_x_','_x not
+binder 19612:19612 <> n:154
+R19629:19639 RSICycle <> SystemState rec
+binder 19623:19625 <> st':155
+R19649:19649 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R19660:19670 Coq.Init.Logic <> ::type_scope:x_'->'_x not
+R19652:19656 RSICycle <> :::x_'-->'_x not
+R19650:19651 RSICycle <> st:153 var
+R19657:19659 RSICycle <> st':155 var
+R19688:19691 Coq.Init.Peano <> ::nat_scope:x_'<='_x not
+R19671:19683 RSICycle <> cycle_measure def
+R19685:19687 RSICycle <> st':155 var
+R19692:19692 RSICycle <> n:154 var

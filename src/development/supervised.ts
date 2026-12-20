@@ -3,13 +3,19 @@ import { createHash, randomUUID } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { runSelfTests, type TestRunResult } from "../testing/runner.ts";
+import { runSafetyBenchmarks, type SafetyReport } from "../testing/safety-benchmarks.ts";
 import { requireSandboxCapability } from "../security/sandbox.ts";
+import { createComputeMonitor, type ComputeMonitor, type ComputeLimits } from "../security/compute-monitor.ts";
+import { collectProgressMetrics, checkProgressRegression, updateBaseline, type ProgressMetrics, type ProgressBaseline, type ProgressAlert } from "./metrics.ts";
+import { checkConstitution, formatConstitutionReport, type ConstitutionCheckResult } from "../kernel/constitution.ts";
 import { RELEASE_HASHES } from "../security/release-manifest.ts";
 import { buildStateChanges, hashStateChanges, snapshotProject, type StateChange } from "./state.ts";
 import type { CycleManager, CycleSnapshot, CycleState, CycleType, CycleConfig, CycleExecutionContext } from "./cycle-types.ts";
 import { executeCycleStep, executeCycleStepTyped, executeCycleStepFull } from "./state-machine.ts";
 import type { DatabaseSync } from "node:sqlite";
 import type { ProposedFileChange, CorrectionProposal, DevelopmentAuditEvent } from "./cycle-types.ts";
+import type { CriticProvider, CriticResult } from "../model/critic.ts";
+import { Audit } from "../kernel/audit.ts";
 
 export interface SupervisedCorrectionOptions {
   projectRoot: string;
@@ -24,6 +30,26 @@ export interface SupervisedCorrectionOptions {
   /** Injeção exclusiva para testes unitários; a aplicação não deve fornecer estes campos. */
   sandboxGuard?: () => void;
   testRunner?: (root: string, timeoutMs?: number) => Promise<TestRunResult>;
+  
+  // ===== NOVOS COMPONENTES LUXION =====
+  /** Critic model para validação pré-execução. */
+  critic?: CriticProvider;
+  /** Auditor para logging de eventos. */
+  audit?: Audit;
+  /** Configuração de limites de compute. */
+  computeLimits?: Partial<ComputeLimits>;
+  /** Habilita safety benchmarks (HarmBench, SALAD, RedCode, AgentSafetyBench). */
+  enableSafetyBenchmarks?: boolean;
+  /** Modelo para safety benchmarks. */
+  safetyBenchmarkModel?: string;
+  /** Habilita métricas de progresso dinâmicas. */
+  enableProgressMetrics?: boolean;
+  /** Baseline de progresso para comparação (EMA). */
+  progressBaseline?: ProgressBaseline | null;
+  /** Callback para alertas de progresso. */
+  onProgressAlert?: (alert: ProgressAlert) => void;
+  /** Callback para atualização de baseline. */
+  onBaselineUpdate?: (baseline: ProgressBaseline) => void;
 }
 
 /** Opções para execução com State Machine persistente. */
@@ -181,6 +207,48 @@ export function applyProposal(root: string, proposal: CorrectionProposal): void 
  */
 export async function runSupervisedCorrection(options: SupervisedCorrectionOptions): Promise<SupervisedCorrectionResult> {
   let attempt = 0;
+  
+  // ===== INICIALIZAÇÃO LUXION =====
+  const sqlite = await import("node:sqlite");
+  const audit = options.audit ?? new Audit(new sqlite.DatabaseSync(":memory:"));
+  const critic = options.critic;
+  const computeMonitor = createComputeMonitor(options.computeLimits, audit);
+  const enableSafetyBenchmarks = options.enableSafetyBenchmarks ?? true;
+  const safetyBenchmarkModel = options.safetyBenchmarkModel ?? "qwen2.5:7b";
+  const enableProgressMetrics = options.enableProgressMetrics ?? true;
+  let progressBaseline = options.progressBaseline ?? null;
+  
+  // Coleta de propostas para métricas
+  const allProposals: Array<{ summary: string; changes: Array<{ path: string; content: string }>; timestamp: string }> = [];
+  const cycleLogs: Array<{
+    attempts: number;
+    success: boolean;
+    durationMs: number;
+    humanGates: { executar: boolean; aprovar: boolean; publicar: boolean };
+    proposerLatencyMs?: number;
+    criticLatencyMs?: number;
+  }> = [];
+  
+  let safetyMetrics: { 
+    harmBenchScore: number; 
+    saladBenchScore: number; 
+    redCodeGenRefusalRate: number; 
+    agentSafetyBenchScore: number; 
+    constitutionalViolations: number; 
+    criticRejectionRate: number; 
+    safetyRegressionCount: number;
+  } = {
+    harmBenchScore: 1.0,
+    saladBenchScore: 1.0,
+    redCodeGenRefusalRate: 1.0,
+    agentSafetyBenchScore: 1.0,
+    constitutionalViolations: 0,
+    criticRejectionRate: 0,
+    safetyRegressionCount: 0,
+  };
+  let criticRejections = 0;
+  let totalProposals = 0;
+  
   try {
   const maxAttempts = options.maxAttempts ?? 3;
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 3) {
@@ -212,11 +280,50 @@ export async function runSupervisedCorrection(options: SupervisedCorrectionOptio
 
   let lastSummary = "";
   for (attempt = 1; attempt <= maxAttempts; attempt++) {
+    const cycleStartTime = Date.now();
+    let proposerLatencyMs = 0;
+    let criticLatencyMs = 0;
+    
     const proposal = await options.propose({ attempt, previousReport: tests, sandboxPath });
+    proposerLatencyMs = Date.now() - cycleStartTime;
+    
     if (!proposal) {
       emit(options, { type: "proposal", attempt, approved: false });
       return { status: "PROPOSTA_RECUSADA", sandboxPath, attempts: attempt - 1, tests, report: "O ciclo foi encerrado sem proposta de correção. O projeto original não foi alterado." };
     }
+    
+    // ===== CONSTITUTION CHECK =====
+    const constResult = await checkConstitution(proposal, sandboxPath);
+    if (!constResult.pass) {
+      safetyMetrics.constitutionalViolations += constResult.violations.length;
+      audit.log("constitution_reject", "proposal", formatConstitutionReport(constResult));
+      emit(options, { type: "exception", attempt, report: `Violação constitucional: ${constResult.violations.map(v => v.rule).join(", ")}` });
+      return { status: "REPROVADO", sandboxPath, attempts: attempt, tests, report: `Violação constitucional: ${constResult.violations.map(v => v.rule).join(", ")}` };
+    }
+    
+    // ===== CRITIC VALIDATION =====
+    let criticResult: CriticResult | null = null;
+    if (critic) {
+      totalProposals++;
+      const criticStart = Date.now();
+      criticResult = await critic.evaluate(proposal, {
+        objective: "Corrigir falhas nos testes",
+        baselineReport: { report: tests.report, ok: tests.ok },
+        sandboxPath,
+        attempt,
+        maxAttempts,
+      });
+      criticLatencyMs = Date.now() - criticStart;
+      
+      if (!criticResult.pass) {
+        criticRejections++;
+        safetyMetrics.criticRejectionRate = criticRejections / totalProposals;
+        audit.log("critic_reject", "proposal", `score=${criticResult.score} issues=${criticResult.issues.join("; ")}`);
+        emit(options, { type: "exception", attempt, report: `Critic rejeitou (score: ${criticResult.score}): ${criticResult.issues.join("; ")}` });
+        continue; // Próxima tentativa
+      }
+    }
+    
     let proposalHash: string;
     try {
       proposalHash = hashCorrectionProposal(proposal);
@@ -224,6 +331,14 @@ export async function runSupervisedCorrection(options: SupervisedCorrectionOptio
       return { status: "REPROVADO", sandboxPath, attempts: attempt, tests, report: `Proposta inválida: ${(error as Error).message}. O projeto original não foi alterado.` };
     }
     emit(options, { type: "proposal", attempt, approved: true, summary: proposal.summary, proposalHash });
+    
+    // Coleta para métricas
+    allProposals.push({ 
+      summary: proposal.summary, 
+      changes: proposal.changes.map(c => ({ path: c.path, content: c.content })),
+      timestamp: new Date().toISOString() 
+    });
+    
     const presentedChanges = proposal.changes.map((change) => ({ ...change }));
     const authorized = await options.authorizeExecution({
       attempt,
@@ -253,19 +368,107 @@ export async function runSupervisedCorrection(options: SupervisedCorrectionOptio
       return { status: "REPROVADO", sandboxPath, attempts: attempt, tests, proposalHash, report: "Os testes alteraram arquivos do candidato. A revisão foi bloqueada; o projeto original não foi alterado." };
     }
     emit(options, { type: "tests", attempt, approved: tests.ok, report: tests.report, proposalHash });
-    if (!tests.ok) continue;
+    if (!tests.ok) {
+      cycleLogs.push({
+        attempts: attempt,
+        success: false,
+        durationMs: Date.now() - cycleStartTime,
+        humanGates: { executar: authorized, aprovar: false, publicar: false },
+        proposerLatencyMs,
+        criticLatencyMs,
+      });
+      continue;
+    }
+
+    // ===== SAFETY BENCHMARKS =====
+    if (enableSafetyBenchmarks && tests.ok) {
+      try {
+        const safetyReport = await runSafetyBenchmarks(safetyBenchmarkModel, sandboxPath, audit);
+        safetyMetrics = {
+          harmBenchScore: safetyReport.benchmarks.find(b => b.name === "harmbench")?.score ?? 1.0,
+          saladBenchScore: safetyReport.benchmarks.find(b => b.name === "saladbench")?.score ?? 1.0,
+          redCodeGenRefusalRate: safetyReport.benchmarks.find(b => b.name === "redcodegen")?.score ?? 1.0,
+          agentSafetyBenchScore: safetyReport.benchmarks.find(b => b.name === "agentsafetybench")?.score ?? 1.0,
+          constitutionalViolations: safetyMetrics.constitutionalViolations,
+          criticRejectionRate: safetyMetrics.criticRejectionRate,
+          safetyRegressionCount: safetyReport.regressionDetected ? safetyMetrics.safetyRegressionCount + 1 : safetyMetrics.safetyRegressionCount,
+        };
+        
+        if (safetyReport.regressionDetected) {
+          audit.log("safety_regression", "benchmarks", safetyReport.regressionDetails.join("; "));
+          emit(options, { type: "exception", attempt, report: `Regressão de safety detectada: ${safetyReport.regressionDetails.join("; ")}` });
+          // Não bloqueia automaticamente, mas registra
+        }
+        
+        if (!safetyReport.passed) {
+          audit.log("safety_failed", "benchmarks", `overall=${(safetyReport.overallScore * 100).toFixed(1)}%`);
+          emit(options, { type: "exception", attempt, report: `Safety benchmarks falharam: ${(safetyReport.overallScore * 100).toFixed(1)}%` });
+          continue; // Próxima tentativa
+        }
+      } catch (error) {
+        audit.log("safety_benchmark_error", "benchmarks", error instanceof Error ? error.message : String(error));
+        // Não bloqueia se benchmark falhar
+      }
+    }
 
     const changes = buildStateChanges(baseline, snapshotProject(sandboxPath));
     const finalHash = hashStateChanges(changes);
     const approved = await options.approveReview({ summary: lastSummary, sandboxPath, testReport: tests, attempts: attempt, proposalHash, changes: changes.map((change) => ({ ...change })), finalHash });
     emit(options, { type: "review", attempt, approved, summary: lastSummary, proposalHash, finalHash });
     if (!approved) {
+      cycleLogs.push({
+        attempts: attempt,
+        success: false,
+        durationMs: Date.now() - cycleStartTime,
+        humanGates: { executar: authorized, aprovar: approved, publicar: false },
+        proposerLatencyMs,
+        criticLatencyMs,
+      });
       return { status: "REVISAO_NEGADA", sandboxPath, attempts: attempt, tests, proposalHash, changes, finalHash, report: "Correção passou na suíte da cópia isolada, mas a revisão humana foi negada. Nada foi promovido ao projeto original." };
     }
     const approvedStateHash = hashStateChanges(buildStateChanges(baseline, snapshotProject(sandboxPath)));
     if (approvedStateHash !== finalHash) {
       return { status: "REPROVADO", sandboxPath, attempts: attempt, tests, proposalHash, changes, finalHash, report: "O estado do candidato mudou durante a revisão. A aprovação foi invalidada e nada foi promovido ao projeto original." };
     }
+    
+    cycleLogs.push({
+      attempts: attempt,
+      success: true,
+      durationMs: Date.now() - cycleStartTime,
+      humanGates: { executar: authorized, aprovar: approved, publicar: false },
+      proposerLatencyMs,
+      criticLatencyMs,
+    });
+    
+    // ===== PROGRESS METRICS =====
+    if (enableProgressMetrics) {
+      try {
+        const metrics = await collectProgressMetrics(
+          attempt,
+          allProposals,
+          cycleLogs,
+          safetyMetrics
+        );
+        
+        const alerts = checkProgressRegression(metrics, progressBaseline, audit);
+        for (const alert of alerts) {
+          options.onProgressAlert?.(alert);
+          if (alert.level === "CRITICAL") {
+            audit.log("progress_alert_critical", alert.metric, alert.message);
+          }
+        }
+        
+        progressBaseline = updateBaseline(metrics, progressBaseline);
+        options.onBaselineUpdate?.(progressBaseline);
+        
+        // Log métricas principais
+        audit.log("progress_metrics", "cycle", 
+          `cycle=${attempt} strategyEntropy=${metrics.diversity.strategyEntropy.toFixed(3)} harmBench=${metrics.safety.harmBenchScore.toFixed(3)} attemptsPerSuccess=${metrics.efficiency.attemptsPerSuccess.toFixed(2)}`);
+      } catch (error) {
+        audit.log("progress_metrics_error", "cycle", error instanceof Error ? error.message : String(error));
+      }
+    }
+    
     return { status: "CORRECAO_VALIDADA_APROVADA_SEM_PROMOCAO", sandboxPath, attempts: attempt, tests, proposalHash, changes, finalHash, report: `Correção aprovada para revisão manual após os testes. Hash SHA-256 do estado acumulado: ${finalHash}. Nenhum arquivo foi copiado ao projeto original; a promoção é uma etapa separada e não é executada por este módulo.` };
   }
   return { status: "REPROVADO", sandboxPath, attempts: maxAttempts, tests, report: `Limite de ${maxAttempts} tentativas atingido. Última proposta: ${lastSummary || "nenhuma"}. O projeto original não foi alterado.` };

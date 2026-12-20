@@ -1,0 +1,264 @@
+name: Formal Verification
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'specs/**'
+      - 'src/development/rsi/formal-verification.ts'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'specs/**'
+      - 'src/development/rsi/formal-verification.ts'
+  workflow_dispatch:
+    inputs:
+      models:
+        description: 'Models to verify (comma-separated)'
+        required: false
+        default: 'RSICycle,Governance,Protection,Orchestrator,AnomalyDetection,BackupRestore'
+      tools:
+        description: 'Tools to use (comma-separated)'
+        required: false
+        default: 'tlc,apalache'
+
+env:
+  SPECS_DIR: ./specs
+  PROOFS_DIR: ./proofs
+  TLC_TIMEOUT: 300000
+  APALACHE_TIMEOUT: 300000
+
+jobs:
+  formal-verification:
+    name: Formal Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Install TLA+ tools
+        run: |
+          # Install TLC (part of TLA+ Toolbox)
+          wget -q https://github.com/tlaplus/tlaplus/releases/download/v1.7.1/tla2tools.jar -O /usr/local/bin/tla2tools.jar
+          echo 'alias tlc="java -cp /usr/local/bin/tla2tools.jar tlc2.TLC"' >> ~/.bashrc
+          echo 'alias apalache="apalache-mc"' >> ~/.bashrc
+          source ~/.bashrc
+          
+          # Install Apalache
+          wget -q https://github.com/informalsystems/apalache/releases/download/v0.28.0/apalache-0.28.0.tar.gz
+          tar -xzf apalache-0.28.0.tar.gz
+          sudo mv apalache/bin/apalache-mc /usr/local/bin/
+          sudo chmod +x /usr/local/bin/apalache-mc
+          
+          # Verify installations
+          java -cp /usr/local/bin/tla2tools.jar tlc2.TLC -help 2>&1 | head -5
+          apalache-mc --version
+      
+      - name: Create directories
+        run: |
+          mkdir -p ${{ env.SPECS_DIR }}
+          mkdir -p ${{ env.PROOFS_DIR }}
+          mkdir -p ${{ env.PROOFS_DIR }}/certificates
+          mkdir -p ${{ env.PROOFS_DIR }}/traces
+      
+      - name: Copy specs
+        run: |
+          cp -r specs/* ${{ env.SPECS_DIR }}/
+      
+      - name: Run TLC verification
+        if: contains(github.event.inputs.tools, 'tlc') || github.event_name != 'workflow_dispatch'
+        run: |
+          set +e
+          MODELS="${{ github.event.inputs.models || 'RSICycle,Governance,Protection,Orchestrator,AnomalyDetection,BackupRestore' }}"
+          IFS=',' read -ra MODEL_ARRAY <<< "$MODELS"
+          
+          for MODEL in "${MODEL_ARRAY[@]}"; do
+            echo "=== Verifying $MODEL with TLC ==="
+            CONFIG="${{ env.SPECS_DIR }}/${MODEL}.cfg"
+            SPEC="${{ env.SPECS_DIR }}/${MODEL}.tla"
+            
+            if [ ! -f "$CONFIG" ]; then
+              echo "Config not found: $CONFIG"
+              continue
+            fi
+            
+            java -cp /usr/local/bin/tla2tools.jar tlc2.TLC \
+              -config "$CONFIG" \
+              -workers auto \
+              -deadlock \
+              -coverage 1 \
+              -tool tlc \
+              "$SPEC" 2>&1 | tee "${{ env.PROOFS_DIR }}/traces/${MODEL}_tlc.log"
+            
+            TLC_EXIT=${PIPESTATUS[0]}
+            if [ $TLC_EXIT -ne 0 ]; then
+              echo "TLC verification FAILED for $MODEL"
+              exit 1
+            else
+              echo "TLC verification PASSED for $MODEL"
+            fi
+          done
+        shell: bash
+      
+      - name: Run Apalache verification
+        if: contains(github.event.inputs.tools, 'apalache') || github.event_name != 'workflow_dispatch'
+        run: |
+          set +e
+          MODELS="${{ github.event.inputs.models || 'RSICycle,Governance,Protection,Orchestrator,AnomalyDetection,BackupRestore' }}"
+          IFS=',' read -ra MODEL_ARRAY <<< "$MODELS"
+          
+          for MODEL in "${MODEL_ARRAY[@]}"; do
+            echo "=== Verifying $MODEL with Apalache ==="
+            SPEC="${{ env.SPECS_DIR }}/${MODEL}.tla"
+            
+            if [ ! -f "$SPEC" ]; then
+              echo "Spec not found: $SPEC"
+              continue
+            fi
+            
+            # Extract properties from spec
+            PROPERTIES=$(grep -oE 'PROPERTY\s+\w+' "$SPEC" | cut -d' ' -f2 | tr '\n' ' ')
+            
+            for PROP in $PROPERTIES; do
+              echo "Checking property: $PROP"
+              apalache-mc check \
+                --init Init \
+                --next Next \
+                --inv "$PROP" \
+                --cinit ConstInit \
+                "$SPEC" 2>&1 | tee "${{ env.PROOFS_DIR }}/traces/${MODEL}_apalache_${PROP}.log"
+              
+              APALACHE_EXIT=${PIPESTATUS[0]}
+              if [ $APALACHE_EXIT -ne 0 ]; then
+                echo "Apalache verification FAILED for $MODEL::$PROP"
+                exit 1
+              else
+                echo "Apalache verification PASSED for $MODEL::$PROP"
+              fi
+            done
+          done
+        shell: bash
+      
+      - name: Collect proof artifacts
+        if: always()
+        run: |
+          find ${{ env.PROOFS_DIR }} -type f -name "*.log" | while read f; do
+            echo "Artifact: $f"
+            sha256sum "$f" > "$f.sha256"
+          done
+      
+      - name: Upload proof artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: formal-verification-proofs
+          path: |
+            ${{ env.PROOFS_DIR }}/traces/*.log
+            ${{ env.PROOFS_DIR }}/traces/*.sha256
+          retention-days: 30
+      
+      - name: Generate verification report
+        if: always()
+        run: |
+          cat > verification-report.md << 'EOF'
+          # Formal Verification Report
+          
+          **Workflow:** ${{ github.workflow }}
+          **Run:** ${{ github.run_id }}
+          **Commit:** ${{ github.sha }}
+          **Date:** $(date -u +"%Y-%m-%d %H:%M:%S UTC")
+          
+          ## Models Verified
+          
+          EOF
+          
+          for f in ${{ env.PROOFS_DIR }}/traces/*_tlc.log; do
+            if [ -f "$f" ]; then
+              MODEL=$(basename "$f" _tlc.log)
+              STATUS=$(grep -c "NoError\|No errors found" "$f" && echo "✅ PASSED" || echo "❌ FAILED")
+              echo "- **$MODEL** (TLC): $STATUS" >> verification-report.md
+            fi
+          done
+          
+          for f in ${{ env.PROOFS_DIR }}/traces/*_apalache_*.log; do
+            if [ -f "$f" ]; then
+              MODEL_PROP=$(basename "$f" _apalache_*.log)
+              STATUS=$(grep -c "No violation found" "$f" && echo "✅ PASSED" || echo "❌ FAILED")
+              echo "- **$MODEL_PROP** (Apalache): $STATUS" >> verification-report.md
+            fi
+          done
+          
+          cat verification-report.md
+      
+      - name: Upload verification report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-report
+          path: verification-report.md
+          retention-days: 30
+      
+      - name: Comment on PR
+        if: github.event_name == 'pull_request' && always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync('verification-report.md', 'utf8');
+            
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## Formal Verification Results\n\n${report}\n\n[View full artifacts](${process.env.GITHUB_SERVER_URL}/${context.repo.owner}/${context.repo.repo}/actions/runs/${process.env.GITHUB_RUN_ID})`
+            });
+
+  # Separate job for Coq proofs (if .v files exist)
+  coq-verification:
+    name: Coq Proof Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: "contains(github.event.inputs.tools, 'coq') || github.event_name != 'workflow_dispatch'"
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Install Coq
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y coq
+          coqc -version
+      
+      - name: Find and verify Coq proofs
+        run: |
+          find specs -name "*.v" | while read f; do
+            echo "Verifying Coq proof: $f"
+            coqc -q "$f" 2>&1 | tee "proofs/traces/$(basename "$f" .v)_coq.log"
+            if [ ${PIPESTATUS[0]} -ne 0 ]; then
+              echo "Coq proof FAILED: $f"
+              exit 1
+            fi
+          done
+          echo "All Coq proofs passed"
+      
+      - name: Upload Coq artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coq-proofs
+          path: proofs/traces/*_coq.log
+          retention-days: 30
