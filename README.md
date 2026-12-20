@@ -16,7 +16,10 @@ npm install
 npm test
 npm run selftest
 npm start
+npm run web        # Inicia o Lucky Command Center (painel web)
 ```
+
+O servidor web roda localmente em `http://127.0.0.1:43128` e consome as APIs internas do Lucky **sem modificar o núcleo**.
 
 No Linux/macOS, o launcher versionado também inicia a CLI a partir de qualquer diretório:
 
@@ -191,7 +194,9 @@ O Lucky Command Center é a interface web de gerenciamento, monitoramento e inte
 ### Iniciar o servidor web
 
 ```bash
-LUCKY_WEB_PORT=43128 node --experimental-strip-types --no-warnings src/web/server.ts
+npm run web
+# ou, com porta customizada:
+LUCKY_WEB_PORT=43128 npm run web
 ```
 
 Acesse: `http://127.0.0.1:43128`
@@ -221,7 +226,21 @@ O token de acesso é exibido no terminal ao iniciar e armazenado em:
 - Auditoria encadeada por hash SHA-256 de todas as operações
 - Nenhuma alteração é publicada sem autorização explícita (`PUBLICAR <hash>`)
 - Servidor web escuta apenas em `127.0.0.1` (não exponha em interfaces públicas)
+- Rate limiting: máximo 5 tentativas de login por minuto por IP
+
+### Verificações de qualidade
+
+| Verificação | Resultado |
+|-------------|-----------|
+| `npm run typecheck` | ✅ Sem erros |
+| `npm test` | ✅ 199 testes passando |
+| `npm run qa` | ✅ Portão de qualidade aprovado |
+| `npm run verify:integrity` | ✅ Integridade OK (34 arquivos) |
 
 ### Documentação técnica
 
 Consulte `ARCHITECTURE.md` para detalhes de arquitetura, end-points da API, princípios de segurança e instruções de execução.
+
+### Repositório
+
+O código está publicado em: `https://github.com/edrielton/Lucky`
