@@ -147,35 +147,47 @@ function broadcastEvent(type: string, payload: unknown): void {
 
 type JsonBody = Record<string, unknown> | Array<unknown> | string | number | boolean | null;
 
+type HeadersLike = { headers?: Record<string, string | string[] | undefined> };
+
+function corsHeaders(req: HeadersLike): Record<string, string> {
+  const originHeader = req.headers?.origin;
+  const origin = Array.isArray(originHeader) ? originHeader[0] : (originHeader ?? "*");
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  };
+  if (origin && origin !== "*") {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Credentials"] = "true";
+  } else {
+    headers["Access-Control-Allow-Origin"] = "*";
+  }
+  return headers;
+}
+
 function sendJson(
   res: http.ServerResponse,
   status: number,
   body: JsonBody,
-  extraHeaders: Record<string, string> = {}
+  req?: HeadersLike
 ): void {
   const json = JSON.stringify(body);
-  const origin = extraHeaders.origin ?? "*";
-  const corsHeaders: Record<string, string> = {
-    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  };
-  if (origin === "*") {
-    corsHeaders["Access-Control-Allow-Origin"] = "*";
-  } else {
-    corsHeaders["Access-Control-Allow-Origin"] = origin;
-    corsHeaders["Access-Control-Allow-Credentials"] = "true";
-  }
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
-    ...corsHeaders,
-    ...extraHeaders,
+    ...corsHeaders(req ?? {}),
   });
   res.end(json);
 }
 
-function sendError(res: http.ServerResponse, status: number, code: string, message: string): void {
-  sendJson(res, status, { error: { code, message } });
+function sendError(
+  res: http.ServerResponse,
+  status: number,
+  code: string,
+  message: string,
+  req?: HeadersLike
+): void {
+  sendJson(res, status, { error: { code, message } }, req);
 }
 
 function readBody(req: http.IncomingMessage): Promise<string> {
@@ -332,7 +344,7 @@ async function handleApi(
       await handleSession(req, res);
       return;
     }
-    sendError(res, 404, "not_found", "Endpoint de auth não encontrado.");
+    sendError(res, 404, "not_found", "Endpoint de auth não encontrado.", req);
     return;
   }
 
@@ -341,7 +353,7 @@ async function handleApi(
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : undefined;
   const session = validateSession(token);
   if (!session) {
-    sendError(res, 401, "unauthorized", "Sessão inválida ou expirada. Faça login novamente.");
+    sendError(res, 401, "unauthorized", "Sessão inválida ou expirada. Faça login novamente.", req);
     return;
   }
   req.session = session;

@@ -68,6 +68,60 @@ function showAppError(message) {
 }
 
 // ------------------------------------------------------------------
+// Handler de erros globais (diagnóstico)
+// ------------------------------------------------------------------
+
+window.addEventListener("error", (event) => {
+  console.error("Erro global:", event.error);
+  const msg = event.error?.message || event.message || "Erro desconhecido";
+  const existing = document.getElementById("global-error");
+  if (!existing) {
+    const div = document.createElement("div");
+    div.id = "global-error";
+    div.style.position = "fixed";
+    div.style.top = "10px";
+    div.style.left = "50%";
+    div.style.transform = "translateX(-50%)";
+    div.style.background = "var(--danger)";
+    div.style.color = "#001a1f";
+    div.style.padding = "12px 24px";
+    div.style.borderRadius = "8px";
+    div.style.fontWeight = "700";
+    div.style.boxShadow = "0 4px 20px rgba(255, 59, 92, 0.5)";
+    div.style.zIndex = "10000";
+    div.style.maxWidth = "90vw";
+    div.style.textAlign = "center";
+    document.body.appendChild(div);
+  }
+  document.getElementById("global-error")!.textContent = `Erro: ${msg}`;
+});
+
+window.addEventListener("unhandledrejection", (event) => {
+  console.error("Promise rejeitada:", event.reason);
+  const msg = event.reason?.message || String(event.reason);
+  const existing = document.getElementById("global-error");
+  if (!existing) {
+    const div = document.createElement("div");
+    div.id = "global-error";
+    div.style.position = "fixed";
+    div.style.top = "10px";
+    div.style.left = "50%";
+    div.style.transform = "translateX(-50%)";
+    div.style.background = "var(--danger)";
+    div.style.color = "#001a1f";
+    div.style.padding = "12px 24px";
+    div.style.borderRadius = "8px";
+    div.style.fontWeight = "700";
+    div.style.boxShadow = "0 4px 20px rgba(255, 59, 92, 0.5)";
+    div.style.zIndex = "10000";
+    div.style.maxWidth = "90vw";
+    div.style.textAlign = "center";
+    document.body.appendChild(div);
+  }
+  document.getElementById("global-error")!.textContent = `Erro: ${msg}`;
+});
+
+// ------------------------------------------------------------------
 // Inicialização
 // ------------------------------------------------------------------
 
@@ -111,12 +165,15 @@ function setupAuth() {
     els.loginBtn.textContent = "Entrando...";
     els.loginBtn.disabled = true;
     try {
+      console.log("Tentando login com token:", token ? token.slice(0, 8) + "..." : "vazio");
       await login(token);
+      console.log("Login bem-sucedido");
       hideAuth();
       showApp();
       loadInitialData();
       startRefresh();
     } catch (error) {
+      console.error("Erro no login:", error);
       showAuthError(error.message || "Falha ao autenticar.");
       els.accessTokenInput.focus();
     } finally {
