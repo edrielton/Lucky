@@ -27,6 +27,7 @@ export async function login(accessTokenValue) {
       headers: { "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({ access_token: accessTokenValue }),
       signal: controller.signal,
+      credentials: "include",
     });
     clearTimeout(timeoutId);
     if (!res.ok) {
@@ -36,8 +37,6 @@ export async function login(accessTokenValue) {
     const data = await res.json();
     sessionToken = data.token;
     localStorage.setItem(TOKEN_KEY, sessionToken);
-    // SSE em segundo plano — não bloqueia o login se falhar
-    try { connectSSE(); } catch { /* SSE opcional */ }
     return { ok: true };
   } catch (error) {
     accessToken = null;
@@ -48,6 +47,19 @@ export async function login(accessTokenValue) {
       throw new Error("Não foi possível conectar ao servidor. Verifique se o servidor está rodando em http://127.0.0.1:43128");
     }
     throw error;
+  }
+}
+
+export async function checkConnection() {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/system/status`, {
+      method: "GET",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      signal: AbortSignal.timeout(5000),
+    });
+    return { ok: res.ok, status: res.status };
+  } catch (error) {
+    return { ok: false, error: error.message };
   }
 }
 

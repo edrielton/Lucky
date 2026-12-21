@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#050a0e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,7 +25,8 @@
       <p class="auth-subtitle">Acesso restrito — insira o token de acesso</p>
       <div class="auth-form glass-input">
         <div class="input-with-toggle">
-          <input type="password" id="access-token" placeholder="Token de acesso" autocomplete="off">
+          <label class="setting-label" for="access-token">Token de acesso</label>
+        <input type="password" id="access-token" placeholder="Token de acesso" autocomplete="off">
           <button id="toggle-token" class="btn-toggle" type="button">👁</button>
         </div>
         <button id="login-btn" class="btn-primary" type="button">Entrar</button>
@@ -41,21 +42,21 @@
   <!-- Aplicação principal -->
   <div id="app" class="app hidden">
     <!-- Sidebar -->
-    <nav class="sidebar glass" id="sidebar">
+    <nav class="sidebar glass" id="sidebar" role="navigation" aria-label="Módulos do Command Center">
       <div class="sidebar-brand">
-        <div class="lucky-logo">LUCKY</div>
+        <div class="lucky-logo" aria-hidden="true">LUCKY</div>
         <div class="brand-text">Command Center</div>
       </div>
       <div class="sidebar-divider">Módulos</div>
       <ul class="sidebar-nav">
-        <li><a href="#dashboard" class="nav-item active" data-view="dashboard"><span class="nav-icon">●</span><span class="nav-label">Dashboard</span></a></li>
-        <li><a href="#intelligence" class="nav-item" data-view="intelligence"><span class="nav-icon">⌘</span><span class="nav-label">Intelligence Center</span></a></li>
-        <li><a href="#evolution" class="nav-item" data-view="evolution"><span class="nav-icon">∆</span><span class="nav-label">Evolution Center</span></a></li>
-        <li><a href="#security" class="nav-item" data-view="security"><span class="nav-icon">🛡</span><span class="nav-label">Security Center</span></a></li>
-        <li><a href="#tasks" class="nav-item" data-view="tasks"><span class="nav-icon">✓</span><span class="nav-label">Task Center</span></a></li>
-        <li><a href="#monitoring" class="nav-item" data-view="monitoring"><span class="nav-icon">▢</span><span class="nav-label">System Monitoring</span></a></li>
-        <li><a href="#terminal" class="nav-item" data-view="terminal"><span class="nav-icon">_</span><span class="nav-label">Terminal e Logs</span></a></li>
-        <li><a href="#settings" class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span class="nav-label">Settings</span></a></li>
+        <li><a href="#dashboard" class="nav-item active" data-view="dashboard" aria-current="page"><span class="nav-icon" aria-hidden="true">●</span><span class="nav-label">Dashboard</span></a></li>
+        <li><a href="#intelligence" class="nav-item" data-view="intelligence"><span class="nav-icon" aria-hidden="true">⌘</span><span class="nav-label">Intelligence Center</span></a></li>
+        <li><a href="#evolution" class="nav-item" data-view="evolution"><span class="nav-icon" aria-hidden="true">∆</span><span class="nav-label">Evolution Center</span></a></li>
+        <li><a href="#security" class="nav-item" data-view="security"><span class="nav-icon" aria-hidden="true">🛡</span><span class="nav-label">Security Center</span></a></li>
+        <li><a href="#tasks" class="nav-item" data-view="tasks"><span class="nav-icon" aria-hidden="true">✓</span><span class="nav-label">Task Center</span></a></li>
+        <li><a href="#monitoring" class="nav-item" data-view="monitoring"><span class="nav-icon" aria-hidden="true">▢</span><span class="nav-label">System Monitoring</span></a></li>
+        <li><a href="#terminal" class="nav-item" data-view="terminal"><span class="nav-icon" aria-hidden="true">_</span><span class="nav-label">Terminal e Logs</span></a></li>
+        <li><a href="#settings" class="nav-item" data-view="settings"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Settings</span></a></li>
       </ul>
       <div class="sidebar-divider mt-auto">Sistema</div>
       <div class="sidebar-user glass-input mt-auto">
@@ -64,21 +65,23 @@
           <div class="user-name">Operador</div>
           <div class="user-status"><span class="status-dot"></span> Conectado</div>
         </div>
-        <button id="logout-btn" class="nav-item logout" style="display:flex;align-items:center;gap:8px;width:100%;padding:10px 16px;text-align:left;background:none;border:none;color:inherit;cursor:pointer;font:inherit;"><span class="nav-icon">⏻</span><span class="nav-label">Sair</span></button>
+        <button id="logout-btn" class="nav-item logout" type="button" style="display:flex;align-items:center;gap:8px;width:100%;padding:10px 16px;text-align:left;background:none;border:none;color:inherit;cursor:pointer;font:inherit;"><span class="nav-icon" aria-hidden="true">⏻</span><span class="nav-label">Sair</span></button>
       </div>
     </nav>
 
     <!-- Conteúdo principal -->
-    <main class="main-content" id="main-content">
+    <main class="main-content" id="main-content" role="main" aria-label="Conteúdo principal">
+      <!-- Link de pular para conteúdo (acessibilidade teclado) -->
+      <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
       <!-- Topbar -->
       <header class="topbar glass">
         <div class="topbar-left">
-          <button id="menu-toggle" class="btn-icon">☰</button>
+          <button id="menu-toggle" class="btn-icon" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
           <h1 id="page-title">Dashboard</h1>
         </div>
         <div class="topbar-right">
           <div class="system-status glass-input" id="system-status">
-            <span class="status-dot"></span>
+            <span class="status-dot" aria-label="Status do sistema: conectando" aria-live="polite"></span>
             <span id="status-text">Conectando...</span>
           </div>
           <div id="user-clock" class="clock">--:--:--</div>
@@ -326,6 +329,7 @@
           <div class="card glass col-span-1">
             <div class="card-header"><span class="badge badge-cyan">Nova Tarefa</span></div>
             <div class="task-form glass-input">
+              <label class="setting-label" for="new-task-goal">Objetivo da tarefa</label>
               <input type="text" id="new-task-goal" placeholder="Objetivo da tarefa">
               <button id="btn-create-task" class="btn-primary">Criar</button>
             </div>
@@ -420,22 +424,22 @@
         <div class="grid grid-2">
           <div class="card glass col-span-1">
             <div class="card-header"><span class="badge badge-cyan">Aparência</span></div>
-            <div class="setting-row"><span class="setting-label">Tema</span><select id="setting-theme" class="glass-input"><option>Escuro</option><option>Claro</option></select></div>
-            <div class="setting-row"><span class="setting-label">Cor de destaque</span><input type="color" id="setting-accent" value="#00f3ff" class="glass-input"></div>
-            <div class="setting-row"><span class="setting-label">Animações</span><select id="setting-animations" class="glass-input"><option>Ativadas</option><option>Desativadas</option></select></div>
+            <div class="setting-row"><label class="setting-label" for="setting-theme">Tema</label><select id="setting-theme" class="glass-input"><option>Escuro</option><option>Claro</option></select></div>
+            <div class="setting-row"><label class="setting-label" for="setting-accent">Cor de destaque</label><input type="color" id="setting-accent" value="#00f3ff" class="glass-input"></div>
+            <div class="setting-row"><label class="setting-label" for="setting-animations">Animações</label><select id="setting-animations" class="glass-input"><option>Ativadas</option><option>Desativadas</option></select></div>
           </div>
           <div class="card glass col-span-1">
             <div class="card-header"><span class="badge badge-cyan">Modelos de IA</span></div>
-            <div class="setting-row"><span class="setting-label">Provedor</span><select id="setting-provider" class="glass-input"><option>none</option><option>ollama</option><option>openai</option></select></div>
-            <div class="setting-row"><span class="setting-label">Modelo</span><input type="text" id="setting-model" value="qwen2.5:7b" class="glass-input"></div>
-            <div class="setting-row"><span class="setting-label">Base URL</span><input type="text" id="setting-baseurl" placeholder="http://localhost:11434" class="glass-input"></div>
+            <div class="setting-row"><label class="setting-label" for="setting-provider">Provedor</label><select id="setting-provider" class="glass-input"><option>none</option><option>ollama</option><option>openai</option></select></div>
+            <div class="setting-row"><label class="setting-label" for="setting-model">Modelo</label><input type="text" id="setting-model" value="qwen2.5:7b" class="glass-input"></div>
+            <div class="setting-row"><label class="setting-label" for="setting-baseurl">Base URL</label><input type="text" id="setting-baseurl" placeholder="http://localhost:11434" class="glass-input"></div>
             <button id="btn-save-settings" class="btn-primary">Salvar Configurações</button>
           </div>
           <div class="card glass col-span-1">
             <div class="card-header"><span class="badge badge-cyan">Segurança</span></div>
-            <div class="setting-row"><span class="setting-label">Timeout de sessão</span><input type="number" id="setting-session-timeout" value="240" class="glass-input"> min</div>
-            <div class="setting-row"><span class="setting-label">Aprovação requerida</span><select id="setting-require-approval" class="glass-input"><option>Sim</option><option>Não</option></select></div>
-            <div class="setting-row"><span class="setting-label">Sandbox</span><select id="setting-sandbox" class="glass-input"><option>Habilitado</option><option>Desabilitado</option></select></div>
+            <div class="setting-row"><label class="setting-label" for="setting-session-timeout">Timeout de sessão</label><input type="number" id="setting-session-timeout" value="240" class="glass-input"> min</div>
+            <div class="setting-row"><label class="setting-label" for="setting-require-approval">Aprovação requerida</label><select id="setting-require-approval" class="glass-input"><option>Sim</option><option>Não</option></select></div>
+            <div class="setting-row"><label class="setting-label" for="setting-sandbox">Sandbox</label><select id="setting-sandbox" class="glass-input"><option>Habilitado</option><option>Desabilitado</option></select></div>
           </div>
           <div class="card glass col-span-1">
             <div class="card-header"><span class="badge badge-cyan">Sistema</span></div>

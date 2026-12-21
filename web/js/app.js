@@ -53,6 +53,34 @@ function clearAuthError() {
   if (els.authError) els.authError.textContent = "";
 }
 
+function showAuthDiagnostic(message, type = "info") {
+  let diag = document.getElementById("auth-diagnostic");
+  if (!diag) {
+    diag = document.createElement("div");
+    diag.id = "auth-diagnostic";
+    diag.style.marginTop = "12px";
+    diag.style.padding = "10px 14px";
+    diag.style.borderRadius = "8px";
+    diag.style.fontSize = "0.8rem";
+    diag.style.fontFamily = "ui-monospace, monospace";
+    diag.style.lineHeight = "1.4";
+    diag.style.whiteSpace = "pre-wrap";
+    const authForm = document.querySelector(".auth-form");
+    if (authForm) authForm.after(diag);
+  }
+  const colorMap = {
+    info: "var(--text-muted)",
+    success: "var(--success)",
+    error: "var(--danger)",
+    warning: "var(--amber)",
+  };
+  diag.style.color = colorMap[type] ?? "var(--text-muted)";
+  diag.style.background = type === "error" ? "rgba(255,59,92,0.1)" : type === "success" ? "rgba(34,211,126,0.1)" : "rgba(0,243,255,0.1)";
+  diag.style.border = `1px solid ${type === "error" ? "var(--danger-glow)" : type === "success" ? "var(--success-glow)" : "var(--glass-border)"}`;
+  diag.textContent = message;
+  return diag;
+}
+
 function showAppError(message) {
   // Mostra erro visível se algo der errado durante a inicialização
   const app = els.app;
@@ -154,6 +182,26 @@ function setupAuth() {
     return;
   }
 
+  // Diagnóstico de conexão ao iniciar
+  async function checkConnection() {
+    const diag = showAuthDiagnostic("Testando conexão com o servidor...", "info");
+    try {
+      const res = await fetch("/api/v1/system/status", {
+        method: "GET",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (res.ok) {
+        showAuthDiagnostic("✓ Servidor online e respondendo.", "success");
+      } else {
+        showAuthDiagnostic(`⚠ Servidor respondeu com status ${res.status}.`, "warning");
+      }
+    } catch (error) {
+      showAuthDiagnostic(`✗ Não foi possível conectar ao servidor.\n${error.message}`, "error");
+    }
+  }
+  checkConnection();
+
   els.loginBtn.addEventListener("click", async () => {
     const token = els.accessTokenInput.value.trim();
     if (!token) {
@@ -165,16 +213,14 @@ function setupAuth() {
     els.loginBtn.textContent = "Entrando...";
     els.loginBtn.disabled = true;
     try {
-      console.log("Tentando login com token:", token ? token.slice(0, 8) + "..." : "vazio");
       await login(token);
-      console.log("Login bem-sucedido");
       hideAuth();
       showApp();
       loadInitialData();
       startRefresh();
     } catch (error) {
-      console.error("Erro no login:", error);
       showAuthError(error.message || "Falha ao autenticar.");
+      showAuthDiagnostic(`Erro no login: ${error.message}`, "error");
       els.accessTokenInput.focus();
     } finally {
       els.loginBtn.textContent = originalText;
