@@ -472,7 +472,7 @@ function mimeType(ext: string): string {
 // Exportações para uso por outros módulos
 // ---------------------------------------------------------------------------
 
-export { db, audit, store, provider, broadcastEvent, HOME, WORKSPACE };
+export { db, audit, store, provider, broadcastEvent, HOME, WORKSPACE, WEB_PORT, WEB_HOST };
 export type { Session };
 
 // Exportar dependências e utilitários para uso pelos módulos de API

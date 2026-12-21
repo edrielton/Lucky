@@ -22,6 +22,8 @@ import { analyzeProject } from "./development/analysis.ts";
 import { runSupervisedEvolution } from "./development/evolution.ts";
 import { formatIntegrityReport, verifyReleaseIntegrity } from "./security/integrity.ts";
 import { fileURLToPath } from "node:url";
+import { startWebServer, WEB_PORT } from "./web/server.ts";
+import { getAccessToken } from "./web/api/auth.ts";
 import { KaggleResearchProvider } from "./research/kaggle/provider.ts";
 import type { ExperimentSpecInput } from "./research/kaggle/experiments.ts";
 
@@ -323,6 +325,12 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
 
   const packageInfo = JSON.parse(fs.readFileSync(path.resolve(path.dirname(entryPath), "../package.json"), "utf8")) as { version?: string };
   console.log(`Lucky ${packageInfo.version ?? "versão desconhecida"} — modelo: ${provider.name} · modo: ${mode} · workspace: ${workspace}`);
+
+  // Ativa o Command Center (site) automaticamente ao ligar o Lucky
+  const webServer = startWebServer();
+  const accessToken = getAccessToken();
+  console.log(`🌐 Command Center ativo em http://127.0.0.1:${WEB_PORT}`);
+  console.log(`🔑 Token de acesso: ${accessToken}  (também em ~/.lucky/web.access.token)`);
   console.log("Comandos: status · autoteste · qualidade · analisar · evoluir <objetivo> · evoluir --pesquisa <id> <objetivo> · kaggle <datasets|modelos|notebooks|autenticacao|baixar|relatorio> · experimento <criar|avaliar> · autocorrigir · sandbox · inteligencia · tarefas · memória · lembrar <texto> · aprender · capturas · captura <id> · desenvolva <objetivo> · criterio <id> <crit> · execute missão <id> · concluir <id> · sair");
 
   for (;;) {
@@ -331,7 +339,10 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
     const arg = rest.join(" ");
     try {
       if (!line) continue;
-      if (cmd === "sair") break;
+      if (cmd === "sair") {
+        try { webServer.close(); } catch { /* ignorado */ }
+        break;
+      }
       else if (cmd === "autoteste") {
         const projectRoot = path.resolve(path.dirname(entryPath), "..");
         const r = await runSelfTests(projectRoot);
