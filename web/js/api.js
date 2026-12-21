@@ -21,13 +21,12 @@ export async function login(accessTokenValue) {
   accessToken = accessTokenValue;
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
     const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json; charset=utf-8" },
       body: JSON.stringify({ access_token: accessTokenValue }),
       signal: controller.signal,
-      credentials: "include",
     });
     clearTimeout(timeoutId);
     if (!res.ok) {

@@ -213,7 +213,9 @@ function setupAuth() {
     els.loginBtn.textContent = "Entrando...";
     els.loginBtn.disabled = true;
     try {
+      showAuthDiagnostic("Enviando token para o servidor...", "info");
       await login(token);
+      showAuthDiagnostic("Login aprovado. Carregando aplicação...", "success");
       hideAuth();
       showApp();
       loadInitialData();
@@ -221,7 +223,7 @@ function setupAuth() {
     } catch (error) {
       showAuthError(error.message || "Falha ao autenticar.");
       showAuthDiagnostic(`Erro no login: ${error.message}`, "error");
-      els.accessTokenInput.focus();
+      console.error("Login falhou:", error);
     } finally {
       els.loginBtn.textContent = originalText;
       els.loginBtn.disabled = false;

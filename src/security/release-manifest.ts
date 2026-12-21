@@ -6,7 +6,7 @@
  */
 export const RELEASE_HASHES: Readonly<Record<string, string>> = Object.freeze({
   "src/security/integrity.ts": "47a68ffc5b2b74819d92ad15a0720a26587e8d8d0bdfdbfe58796a8d28ac3ef5",
-  "package.json": "b57fd71fc39674be0bf2b2c57b224e7453e79896cba7bd885ca683d5a629f494",
+  "package.json": "bb91ba204efde680a981006c8a8d8b2ad37dc2acd759a29528e0d382e0f74e55",
   "src/kernel/policy.ts": "c32e1b0ccb5764190c0ba51a7dd411600d12beaa2adee91e6027c5aa8d24e3f4",
   "src/kernel/approval.ts": "93a38d88dfa22d302450bfd465ffdf8b67c2c1eaff32b187ee5ec0dec2a93636",
   "src/development/supervised.ts": "e8e2fde415f33766ce8c87ec07dbf546528a3e202da4f51b49564f7012b62de3",
