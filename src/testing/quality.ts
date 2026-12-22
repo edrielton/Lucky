@@ -5,6 +5,7 @@ import { performance } from "node:perf_hooks";
 import { runSelfTests, type TestRunResult } from "./runner.ts";
 import { nodeRuntimePath } from "./node-runtime.ts";
 import { formatIntegrityReport, verifyReleaseIntegrity } from "../security/integrity.ts";
+import { scanSecrets } from "../../scripts/scan-secrets.ts";
 
 export type CheckStatus = "PASSOU" | "FALHOU" | "AVISO" | "PULADO";
 export interface QualityCheck {
@@ -130,6 +131,19 @@ export async function runQualityGate(projectRoot: string, options: QualityGateOp
     add(checks, "Integridade do release", integrity.ok ? "PASSOU" : "FALHOU", formatIntegrityReport(integrity), Math.round(performance.now() - integrityStart));
   } catch (error) {
     add(checks, "Integridade do release", "FALHOU", `Erro ao executar a verificação de integridade: ${(error as Error).message}`, Math.round(performance.now() - integrityStart));
+  }
+
+  const secretsStart = performance.now();
+  try {
+    const secrets = scanSecrets(root);
+    if (secrets.length > 0) {
+      const detalhes = secrets.map((s) => `  ${s.file}:${s.line} [${s.pattern}]`).join("\n");
+      add(checks, "Escâner de segredos", "FALHOU", `Segredos encontrados no repositório:\n${detalhes}\nRemova os segredos antes de continuar.`, Math.round(performance.now() - secretsStart));
+    } else {
+      add(checks, "Escâner de segredos", "PASSOU", "Nenhum segredo (chave, token, senha) encontrado nos arquivos versionados.", Math.round(performance.now() - secretsStart));
+    }
+  } catch (error) {
+    add(checks, "Escâner de segredos", "FALHOU", `Erro ao executar escâner de segredos: ${(error as Error).message}`, Math.round(performance.now() - secretsStart));
   }
 
   const testStart = performance.now();

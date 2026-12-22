@@ -47,7 +47,7 @@ test("manifesto oficial corresponde a todos os arquivos protegidos da distribui�
   const root = fileURLToPath(new URL("..", import.meta.url));
   const report = verifyReleaseIntegrity(root);
   assert.equal(report.ok, true, formatIntegrityReport(report));
-  assert.equal(report.checked, 34);
+  assert.equal(report.checked, 36);
 });
 
 test("verificador não aceita links simbólicos como arquivos críticos", (t) => {

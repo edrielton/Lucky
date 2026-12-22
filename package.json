@@ -16,6 +16,7 @@
     "qa": "node --experimental-strip-types --no-warnings src/testing/quality-cli.ts",
     "verify:integrity": "node --experimental-strip-types --no-warnings scripts/verify-integrity.ts",
     "verify:integrity:ci": "node --experimental-strip-types --no-warnings scripts/verify-integrity.ts && echo 'INTEGRITY_OK'",
+    "scan:secrets": "node --experimental-strip-types --no-warnings scripts/scan-secrets.ts",
     "build:executable": "node --experimental-strip-types --no-warnings scripts/build-executable.ts",
     "smoke:executable": "node --experimental-strip-types --no-warnings scripts/smoke-executable.ts"
   },
