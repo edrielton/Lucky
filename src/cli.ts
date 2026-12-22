@@ -24,6 +24,7 @@ import { formatIntegrityReport, verifyReleaseIntegrity } from "./security/integr
 import { fileURLToPath } from "node:url";
 import { startWebServer, WEB_PORT } from "./web/server.ts";
 import { getAccessToken } from "./web/api/auth.ts";
+import { runNotificacaoCommand, type NotificacaoComandoContext } from "./notifications/cli.ts";
 import { KaggleResearchProvider } from "./research/kaggle/provider.ts";
 import type { ExperimentSpecInput } from "./research/kaggle/experiments.ts";
 
@@ -466,6 +467,14 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
       } else if (cmd === "concluir") {
         store.setStatus(arg, "COMPLETED", "concluída manualmente pelo usuário");
         audit.log("manual_complete", "-", arg);
+      } else if (cmd === "notificar" || cmd === "notificacoes") {
+        const notificacaoCtx: NotificacaoComandoContext = {
+          audit: {
+            log: (kind: string, tool: string, summary: string) => audit.log(kind, tool, summary),
+          },
+          output: (line: string) => console.log(line),
+        };
+        await runNotificacaoCommand(rest, notificacaoCtx);
       } else console.log("comando desconhecido");
     } catch (e) {
       console.log(`erro: ${(e as Error).message}`);

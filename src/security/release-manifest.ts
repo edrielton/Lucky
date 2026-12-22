@@ -14,7 +14,7 @@ export const RELEASE_HASHES: Readonly<Record<string, string>> = Object.freeze({
   "src/development/supervised.ts": "e8e2fde415f33766ce8c87ec07dbf546528a3e202da4f51b49564f7012b62de3",
   "src/exec.ts": "b0c70e0784b468db1bbefbe1c28bb80b977c80987c21b0e7aceaa567ed304239",
   "src/agent/loop.ts": "9eaff17894acd0d3e00a8c15c8e1b1f8f2a323cf559581185a671675e29393a8",
-  "src/cli.ts": "c38cfc155806cdce0268124d3e2a83416720c6094c968d5a78ebe28557db8b3a",
+  "src/cli.ts": "013f390ee0ef256e7e8f1fb4088b6a3e3284b33772e23556e8bbf9f17811d8fb",
   "src/development/evolution.ts": "f2ede00f2eab60588f9095c28c9e4fe3a0ad5e7ed24f9c040a0ab045f028c283",
   "src/bridge/server.ts": "b89fd8b355fd65a4b31a6179596ce2cbb84a82fbf9231ea22514f79dbb2caf66",
   "pc-extension/manifest.json": "2efb4dcff9a5df34e31172cdc2b1c849266eb7837846aded2ab366e9c772fd2b",
