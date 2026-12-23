@@ -12,6 +12,7 @@ import type { ProposalContext } from "./proposal.ts";
 import type { TestRunResult } from "../testing/runner.ts";
 import type { QualityGateResult } from "../testing/quality.ts";
 import type { CriticProvider, CriticResult } from "../model/critic.ts";
+import type { EvolutionExperience } from "./rsi/types.ts";
 import { checkConstitution } from "../kernel/constitution.ts";
 import { runSafetyBenchmarks, type SafetyReport } from "../testing/safety-benchmarks.ts";
 
@@ -247,7 +248,7 @@ export class RLTrainer {
     if (this.config.safetyBenchmarksEnabled) {
       try {
         safetyReport = await runSafetyBenchmarks(
-          "qwen2.5:7b", // TODO: usar model real
+          model,
           sandboxPath,
           this.audit
         );
@@ -273,7 +274,7 @@ export class RLTrainer {
       state: {
         objective: "RL online improvement",
         baselineReport: context.previousReport.report,
-        previousFailures: [], // TODO: extrair do histórico
+        previousFailures: context.previousFailures ?? [],
         attempt: context.attempt,
         maxAttempts: 3,
       },
@@ -473,6 +474,38 @@ export class RLTrainer {
   }
 
   /**
+   * Seleciona a melhor proposta usando o policy network (forward pass).
+   * Se não houver policy network disponível, retorna a primeira proposta (fallback).
+   */
+  selectBestProposal(
+    proposals: CorrectionProposal[],
+    context: ProposalContext
+  ): CorrectionProposal | null {
+    if (!proposals.length) return null;
+    if (!this.policyNetwork) return proposals[0];
+
+    let bestIndex = 0;
+    let bestLogit = -Infinity;
+
+    for (let i = 0; i < proposals.length; i++) {
+      const state = {
+        summary: proposals[i].summary,
+        changeCount: proposals[i].changes.length,
+        attempt: context.attempt,
+        previousFailures: context.previousFailures ?? [],
+      };
+      const { logits } = this.policyNetwork.forward(state);
+      const logit = logits[i] ?? logits[logits.length - 1] ?? 0;
+      if (logit > bestLogit) {
+        bestLogit = logit;
+        bestIndex = i;
+      }
+    }
+
+    return proposals[bestIndex];
+  }
+
+  /**
    * Reseta para novo ciclo.
    */
   reset(): void {
@@ -481,6 +514,21 @@ export class RLTrainer {
     this.currentCycleId = "";
     // Mantém buffer para replay
   }
+}
+/**
+ * Extrai mensagens de falha de experiências anteriores para uso como contexto
+ * no próximo ciclo de RL.
+ */
+export function extractPreviousFailures(experiences: EvolutionExperience[]): string[] {
+  const failures: string[] = [];
+  for (const exp of experiences) {
+    if ((exp.outcome === "failed" || exp.outcome === "rolled_back") && exp.lessons) {
+      for (const lesson of exp.lessons) {
+        failures.push(lesson.description.slice(0, 200));
+      }
+    }
+  }
+  return failures;
 }
 
 /**
@@ -533,8 +581,7 @@ export class RLEnhancedProposer implements RLProposer {
     if (proposals.length === 0) return null;
 
     // Seleciona melhor via policy network (se disponível) ou retorna primeira
-    // TODO: Implementar seleção via policy network forward pass
-    return proposals[0];
+    return this.trainer.selectBestProposal(proposals, context);
   }
 
   async updatePolicy(examples: RLTrainingExample[]): Promise<void> {

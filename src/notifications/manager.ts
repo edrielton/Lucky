@@ -16,6 +16,7 @@ import type {
   NotificacaoConfig,
   EmailConfig,
   WebhookConfig,
+  TelegramConfig,
 } from "./types.ts";
 import { prioridadeAtende, PRIORIDADE_ORDEM } from "./types.ts";
 
@@ -39,6 +40,7 @@ export class NotificationManager {
   private audit: AuditLike;
   private config: NotificacaoConfig;
   private contador = 0;
+  private rateLimitState = new Map<string, number[]>(); // chave -> timestamps de envios recentes
 
   constructor(audit: AuditLike, config: NotificacaoConfig) {
     this.audit = audit;
@@ -100,6 +102,26 @@ export class NotificationManager {
       status: "pendente",
     };
 
+    // Rate limiting: evita spam de notificações por canal
+    const rl = this.config.rateLimit ?? { maxPorMinuto: 60, janelaMs: 60_000 };
+    const agora = Date.now();
+    const janelaInicial = agora - rl.janelaMs;
+    const historico = this.rateLimitState.get("geral") ?? [];
+    const recente = historico.filter((ts) => ts > janelaInicial);
+    if (recente.length >= rl.maxPorMinuto) {
+      const restante = Math.ceil((Math.max(...recente) + rl.janelaMs - agora) / 1000);
+      this.auditar("ignorada_por_rate_limit", `${envio.titulo} (limite ${rl.maxPorMinuto}/${rl.janelaMs / 1000}s excedido)`);
+      return [
+        {
+          ok: false,
+          notificationId: notificacaoBase.id,
+          mensagem: `Notificação ignorada: rate limit excedido (máx. ${rl.maxPorMinuto} por ${rl.janelaMs / 1000} s). Tente novamente em ~${restante > 0 ? restante : 0} s.`,
+        },
+      ];
+    }
+    recente.push(agora);
+    this.rateLimitState.set("geral", recente);
+
     const resultados: NotificationResult[] = [];
 
     // Canal local (sempre ativo se configurado)
@@ -120,8 +142,84 @@ export class NotificationManager {
       resultados.push(resultado);
     }
 
+    // Canal Telegram (Bot API nativo)
+    if (this.config.telegram) {
+      const resultado = await this.enviarTelegram({ ...notificacaoBase, canal: "telegram", destinatario: envio.destinatario });
+      resultados.push(resultado);
+    }
+
     this.auditar("enviada", `canais=${resultados.length} titulo="${envio.titulo}" prioridade=${envio.prioridade}`);
     return resultados;
+  }
+
+  // -----------------------------------------------------------------------
+  // Canal TELEGRAM — Bot API nativo
+  // Token do bot vem de LUCKY_TELEGRAM_BOT_TOKEN (variável de ambiente, nunca hardcode)
+  // -----------------------------------------------------------------------
+
+  private async enviarTelegram(notificacao: Notification): Promise<NotificationResult> {
+    const cfg = this.config.telegram;
+    if (!cfg) {
+      return { ok: false, notificationId: notificacao.id, mensagem: "Configuração de Telegram ausente" };
+    }
+
+    // O token nunca vem da configuração em memória; só do ambiente
+    const botToken = process.env.LUCKY_TELEGRAM_BOT_TOKEN;
+    if (!botToken) {
+      const msg = "LUCKY_TELEGRAM_BOT_TOKEN não definida: Telegram não pode ser enviado";
+      this.auditar("telegram_sem_token", msg);
+      return { ok: false, notificationId: notificacao.id, mensagem: msg };
+    }
+
+    const texto = [
+      `*${notificacao.titulo}*`,
+      `Prioridade: ${notificacao.prioridade}`,
+      notificacao.mensagem,
+      notificacao.destinatario ? `Destinatário: ${notificacao.destinatario}` : undefined,
+      `Enviado em: ${new Date(notificacao.criadoEm).toISOString()}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      const resposta = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: cfg.chatId,
+          text: texto,
+          parse_mode: "Markdown",
+          disable_notification: notificacao.prioridade === "baixa",
+        }),
+        signal: AbortSignal.timeout(10_000),
+      });
+
+      const enviado = resposta.ok;
+      notificacao.status = enviado ? "enviado" : "falhou";
+      notificacao.enviadoEm = Date.now();
+      if (!enviado) notificacao.erro = `HTTP ${resposta.status}`;
+      this.registrarLog(notificacao);
+
+      this.auditar("telegram", `chat_id=*** status=${resposta.status}`);
+
+      return {
+        ok: enviado,
+        notificationId: notificacao.id,
+        mensagem: `Telegram ${enviado ? "enviado" : "falhou"}`,
+        detalhe: `HTTP ${resposta.status}`,
+      };
+    } catch (error) {
+      notificacao.status = "falhou";
+      notificacao.erro = (error as Error).message;
+      this.registrarLog(notificacao);
+      this.auditar("telegram_erro", (error as Error).message);
+      return {
+        ok: false,
+        notificationId: notificacao.id,
+        mensagem: "Falha no Telegram",
+        detalhe: (error as Error).message,
+      };
+    }
   }
 
   // -----------------------------------------------------------------------

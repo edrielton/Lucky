@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 // Lucky — tipos compartilhados do sistema de notificações.
 
-export type NotificationChannel = "local" | "email" | "webhook";
+export type NotificationChannel = "local" | "email" | "webhook" | "telegram";
 export type NotificationPriority = "baixa" | "normal" | "alta" | "critica";
 
 export interface Notification {
@@ -43,7 +43,17 @@ export interface NotificacaoConfig {
   local: boolean;
   email: EmailConfig | null;
   webhook: WebhookConfig | null;
+  telegram: TelegramConfig | null;
   prioridadeMinima: NotificationPriority;
+  rateLimit?: {
+    maxPorMinuto: number;
+    janelaMs: number;
+  };
+}
+
+export interface TelegramConfig {
+  botToken: string;        // vem de variável de ambiente LUCKY_TELEGRAM_BOT_TOKEN, nunca hardcode
+  chatId: string;          // ID do chat/grupo de destino
 }
 
 export const PRIORIDADE_ORDEM: Record<NotificationPriority, number> = {

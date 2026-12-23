@@ -12,5 +12,6 @@ export type {
   NotificacaoConfig,
   EmailConfig,
   WebhookConfig,
+  TelegramConfig,
   NotificacaoEnvio,
 } from "./types.ts";

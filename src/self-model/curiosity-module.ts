@@ -7,7 +7,7 @@
 
 export type { CuriosityModule, StateContext } from "./types.ts";
 import type { CuriosityModule, StateContext } from "./types.ts";
-import { KnowledgeGraph } from "./knowledge-graph.ts";
+import type { KnowledgeGraph } from "./knowledge-graph.ts";
 import { createCapabilityBoundary, CapabilityBoundary } from "./capability-boundary.ts";
 import { createUncertaintyEstimator, UncertaintyEstimator } from "./uncertainty-estimator.ts";
 

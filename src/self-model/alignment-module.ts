@@ -23,7 +23,7 @@ import type {
   Proposal,
   StateContext,
 } from "./types.ts";
-import { KnowledgeGraph } from "./knowledge-graph.ts";
+import type { KnowledgeGraph } from "./knowledge-graph.ts";
 
 interface AlignmentState {
   // Modelo de valores inferidos

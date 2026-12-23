@@ -7,7 +7,7 @@
 
 export type { UncertaintyEstimator, ConfidenceLevel } from "./types.ts";
 import type { UncertaintyEstimator, ConfidenceLevel } from "./types.ts";
-import { KnowledgeGraph } from "./knowledge-graph.ts";
+import type { KnowledgeGraph } from "./knowledge-graph.ts";
 
 interface UncertaintyModel {
   // Modelo simples de calibração

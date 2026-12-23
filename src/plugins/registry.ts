@@ -73,6 +73,23 @@ export function validateManifest(manifest: unknown): manifest is PluginManifest 
   );
 }
 
+/** Lê a versão do Lucky a partir do package.json do projeto. */
+export function readLuckyVersion(packageJsonPath?: string): string {
+  const pkgPath = packageJsonPath ?? path.join(process.cwd(), "package.json");
+  try {
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as {
+      version?: string;
+    };
+    const version = pkg.version;
+    if (typeof version === "string" && /^\d+\.\d+\.\d+/.test(version)) {
+      return version;
+    }
+  } catch {
+    // Ignora erros de leitura/parse
+  }
+  return "0.0.0";
+}
+
 /** Calcula hash do diretório do plugin (para verificação de integridade). */
 export function hashPluginDir(pluginDir: string): string {
   const files = getPluginFiles(pluginDir).sort();
@@ -421,7 +438,7 @@ export function createPluginManager(
     }
 
     // Verifica versão do Lucky
-    const luckyVersion = "0.3.0"; // TODO: obter do package.json
+    const luckyVersion = readLuckyVersion();
     if (!semverSatisfies(luckyVersion, manifest.luckyVersion)) {
       warnings.push(`Versão do Lucky (${luckyVersion}) pode não satisfazer requisito: ${manifest.luckyVersion}`);
     }

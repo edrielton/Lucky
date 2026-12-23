@@ -6,7 +6,8 @@
 
 export type { CapabilityBoundary, CapabilityEstimate } from "./types.ts";
 import type { CapabilityBoundary, CapabilityEstimate } from "./types.ts";
-import { createKnowledgeGraph, KnowledgeGraph, KnowledgeNode, reinforceWithEvidence } from "./knowledge-graph.ts";
+import { createKnowledgeGraph, reinforceWithEvidence } from "./knowledge-graph.ts";
+import type { KnowledgeGraph, KnowledgeNode } from "./knowledge-graph.ts";
 
 interface DomainProfile {
   name: string;

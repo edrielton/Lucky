@@ -4,7 +4,14 @@
 // Comandos: notificar <canal> <titulo> <mensagem> · notificacoes [limite] · notificar-config
 
 import { NotificationManager } from "./manager.ts";
-import type { NotificacaoConfig, NotificationChannel, NotificationPriority, EmailConfig, WebhookConfig } from "./types.ts";
+import type {
+  NotificacaoConfig,
+  NotificationChannel,
+  NotificationPriority,
+  EmailConfig,
+  WebhookConfig,
+  TelegramConfig,
+} from "./types.ts";
 
 export interface NotificacaoComandoContext {
   audit: { log: (kind: string, tool: string, summary: string) => void };
@@ -13,16 +20,19 @@ export interface NotificacaoComandoContext {
 }
 
 function canalValido(c: string): c is NotificationChannel {
-  return c === "local" || c === "email" || c === "webhook";
+  return c === "local" || c === "email" || c === "webhook" || c === "telegram";
 }
 
 function prioridadeValida(p: string): p is NotificationPriority {
   return p === "baixa" || p === "normal" || p === "alta" || p === "critica";
 }
 
-function configDoAmbiente(): NotificacaoConfig {
+export function configDoAmbiente(): NotificacaoConfig {
   const local = (process.env.LUCKY_NOTIFICACAO_LOCAL ?? "true") === "true";
   const prioridadeMinima = (process.env.LUCKY_NOTIFICACAO_PRIORIDADE ?? "baixa") as NotificationPriority;
+
+  const rateLimitMaxPorMinuto = Number(process.env.LUCKY_NOTIFICACAO_RATE_LIMIT_MAX_POR_MINUTO ?? "60");
+  const rateLimitJanelaMs = Number(process.env.LUCKY_NOTIFICACAO_RATE_LIMIT_JANELA_MS ?? "60000");
 
   let email: EmailConfig | null = null;
   if ((process.env.LUCKY_EMAIL_PROVEDOR ?? "") !== "") {
@@ -43,7 +53,25 @@ function configDoAmbiente(): NotificacaoConfig {
     };
   }
 
-  return { local, email, webhook, prioridadeMinima };
+  let telegram: TelegramConfig | null = null;
+  if (process.env.LUCKY_TELEGRAM_BOT_TOKEN && process.env.LUCKY_TELEGRAM_CHAT_ID) {
+    telegram = {
+      botToken: process.env.LUCKY_TELEGRAM_BOT_TOKEN,
+      chatId: process.env.LUCKY_TELEGRAM_CHAT_ID,
+    };
+  }
+
+  return {
+    local,
+    email,
+    webhook,
+    telegram,
+    prioridadeMinima,
+    rateLimit: {
+      maxPorMinuto: Number.isFinite(rateLimitMaxPorMinuto) && rateLimitMaxPorMinuto > 0 ? rateLimitMaxPorMinuto : 60,
+      janelaMs: Number.isFinite(rateLimitJanelaMs) && rateLimitJanelaMs > 0 ? rateLimitJanelaMs : 60_000,
+    },
+  };
 }
 
 export async function runNotificacaoCommand(
@@ -65,10 +93,13 @@ export async function runNotificacaoCommand(
     output("Configuração de notificações (variáveis de ambiente):");
     output(`  local: ${cfg.local}`);
     output(`  prioridade mínima: ${cfg.prioridadeMinima}`);
+    output(`  rate limit: ${cfg.rateLimit?.maxPorMinuto ?? 60} por ${(cfg.rateLimit?.janelaMs ?? 60_000) / 1000} s`);
     output(`  e-mail: ${cfg.email ? cfg.email.provedor + " (remetente: " + cfg.email.remetente + ")" : "desativado"}`);
     output(`  webhook: ${cfg.webhook ? mascararUrl(cfg.webhook.url) : "desativado"}`);
+    output(`  telegram: ${cfg.telegram ? "ativado (chat " + cfg.telegram.chatId + ")" : "desativado"}`);
     output(`  LUCKY_EMAIL_API_KEY: ${process.env.LUCKY_EMAIL_API_KEY ? "definida (oculta)" : "não definida"}`);
     output(`  LUCKY_WEBHOOK_TOKEN: ${process.env.LUCKY_WEBHOOK_TOKEN ? "definido (oculto)" : "não definido"}`);
+    output(`  LUCKY_TELEGRAM_BOT_TOKEN: ${process.env.LUCKY_TELEGRAM_BOT_TOKEN ? "definido (oculto)" : "não definido"}`);
     return;
   }
 

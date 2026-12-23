@@ -51,7 +51,7 @@ export function verifyAuthorization(
   expectedType: "execution" | "review" | "publication"
 ): { valid: boolean; reason?: string } {
   // Verifica se hash existe e não foi usado
-  const row = db.prepare("SELECT * FROM authorizations WHERE hash = ? AND type = ?").get(actionHash, "execution" /* TODO: expectedType */) as any;
+  const row = db.prepare("SELECT * FROM authorizations WHERE hash = ? AND type = ?").get(actionHash, expectedType) as any;
 
   if (!row) {
     return { valid: false, reason: "Autorização não encontrada" };
@@ -92,7 +92,7 @@ export function recordAuthorization(
     VALUES (?, ?, ?, ?, ?, ?)
   `).run(
     actionHash,
-    "execution", // TODO: context.type
+    context.type,
     context.cycleId,
     context.artifactHash,
     context.authorizedBy,

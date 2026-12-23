@@ -14,6 +14,7 @@ export interface ProposalContext {
   attempt: number;
   previousReport: { report: string; output: string; testFiles: string[] };
   sandboxPath: string;
+  previousFailures?: string[];
 }
 
 /** Collects bounded source context from the disposable project copy, never from arbitrary paths. */

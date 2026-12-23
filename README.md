@@ -128,7 +128,30 @@ O token de acesso é exibido no terminal ao iniciar e armazenado em:
 | `desenvolva <objetivo>` | Cria uma missão |
 | `execute missão <id>` | Executa a missão com o modelo |
 | `concluir <id>` | Conclusão manual da missão |
+| `notificar <canal> <titulo> <mensagem> [destinatario]` | Envia notificação (local, e-mail, webhook ou telegram) |
+| `notificacoes [limite]` | Lista notificações recentes |
 | `sair` | Encerra o processo |
+
+### 🔔 Sistema de Notificações
+
+O Lucky dispõe de **quatro canais de notificação**:
+
+| Canal | Descrição | Configuração |
+|-------|-----------|--------------|
+| **local** | Terminal + arquivo de log (`~/.lucky/notificacoes/notificacoes.log`) | `LUCKY_NOTIFICACAO_LOCAL=true` |
+| **e-mail** | Via SendGrid ou modo teste (log) | `LUCKY_EMAIL_API_KEY`, `LUCKY_EMAIL_PROVEDOR`, `LUCKY_EMAIL_REMETENTE` |
+| **webhook** | POST JSON para Slack/Discord/Telegram | `LUCKY_WEBHOOK_URL`, `LUCKY_WEBHOOK_TOKEN` |
+| **telegram** | Bot API nativo do Telegram | `LUCKY_TELEGRAM_BOT_TOKEN`, `LUCKY_TELEGRAM_CHAT_ID` |
+
+Use `notificar <canal> <titulo> <mensagem> [destinatario]` para enviar e `notificacoes [limite]` para listar o histórico. As notificações também são disparadas automaticamente quando uma evolução supervisionada é aprovada na revisão (prioridade alta) e publicada no projeto original (prioridade crítica).
+
+**Rate limiting:** evita spam de notificações. Configurável via `LUCKY_NOTIFICACAO_RATE_LIMIT_MAX_POR_MINUTO` (padrão 60) e `LUCKY_NOTIFICACAO_RATE_LIMIT_JANELA_MS` (padrão 60000 ms).
+
+**Dashboard web:** o Command Center expõe `GET /api/v1/notificacoes?limite=50` (listar) e `POST /api/v1/notificacoes` (enviar), acessíveis pelo painel web autenticado em `http://127.0.0.1:43128`.
+
+**Token efêmero na publicação:** ao publicar uma evolução supervisionada (`PUBLICAR <hash>`), o Lucky gera um token efêmero de uso único (expira em 10 min) que deve ser informado para confirmar a publicação, adicionando uma camada de segurança inspirada em agente-isabella.
+
+Os segredos nunca ficam hardcoded: configuráveis exclusivamente por variáveis de ambiente (`LUCKY_EMAIL_API_KEY`, `LUCKY_TELEGRAM_BOT_TOKEN`, `LUCKY_WEBHOOK_URL`, etc.).
 
 ---
 
@@ -144,11 +167,11 @@ O token de acesso é exibido no terminal ao iniciar e armazenado em:
 ## 🧪 Testes e Qualidade
 
 ```bash
-npm test          # 199 testes unitários
+npm test          # 232 testes unitários
 npm run selftest  # Autoteste pelo executor local
 npm run qa        # Portão de qualidade completo
 npm run typecheck # Verificação de tipos TypeScript
-npm run verify:integrity  # Integridade do release (34 arquivos)
+npm run verify:integrity  # Integridade do release (36 arquivos)
 ```
 
 ### Resultados das Verificações
@@ -156,9 +179,9 @@ npm run verify:integrity  # Integridade do release (34 arquivos)
 | Verificação | Status | Detalhes |
 |-------------|--------|----------|
 | TypeScript | ✅ Passou | 0 erros de tipo |
-| Testes Unitários | ✅ 199/199 | Todos passando |
+| Testes Unitários | ✅ 232/232 | Todos passando |
 | Quality Gate | ✅ Aprovado | Todas as verificações OK |
-| Integridade | ✅ OK | 34 arquivos críticos verificados |
+| Integridade | ✅ OK | 36 arquivos críticos verificados |
 | Extensão PC | ✅ Válida | Manifest V3 correto |
 
 ---
