@@ -30,6 +30,30 @@ const btnRefreshCycles = document.querySelector("#btn-refresh-cycles");
 // Estado local
 let cycles = [];
 let selectedCycleId = null;
+let refreshInterval = null;
+
+// ---------------------------------------------------------------------------
+// Contador animado para métricas
+// ---------------------------------------------------------------------------
+
+function animateValue(element, start, end, duration = 700) {
+  if (!element) return;
+  const startTime = performance.now();
+  const diff = end - start;
+
+  function step(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+    const value = Math.floor(start + diff * progress);
+    element.textContent = value;
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    } else {
+      element.classList.add("metric-pulse");
+      setTimeout(() => element.classList.remove("metric-pulse"), 400);
+    }
+  }
+  requestAnimationFrame(step);
+}
 
 // ---------------------------------------------------------------------------
 // Inicialização
@@ -57,8 +81,14 @@ export async function initDashboardCycles() {
   connectSSE();
 
   // Recarregar ciclos periodicamente (fallback se SSE falhar)
-  setInterval(loadCycles, 30_000);
+  refreshInterval = setInterval(loadCycles, 30_000);
 }
+
+// Limpar intervalo ao sair da página
+window.addEventListener("beforeunload", () => {
+  if (refreshInterval) clearInterval(refreshInterval);
+  disconnectSSE();
+});
 
 // ---------------------------------------------------------------------------
 // Carregamento de ciclos
@@ -89,6 +119,8 @@ function renderCyclesTable(list) {
 
   for (const cycle of list) {
     const row = document.createElement("tr");
+    row.className = "cycle-row";
+    row.style.animationDelay = `${list.indexOf(cycle) * 0.06}s`;
     const stateClass = `state-${cycle.state.toLowerCase()}`;
     row.innerHTML = `
       <td><code>${cycle.id}</code></td>
@@ -99,6 +131,9 @@ function renderCyclesTable(list) {
     `;
     row.addEventListener("click", () => selectCycle(cycle.id));
     cyclesTableBody.appendChild(row);
+    // Dispara reflow para a animação funcionar
+    row.offsetHeight;
+    row.classList.add("row-enter");
   }
 }
 
@@ -142,6 +177,18 @@ function selectCycle(id) {
 
 async function approveSelectedPublication() {
   if (!selectedCycleId) return;
+
+  // Estado de loading no botão
+  if (btnApproveEvolution) {
+    btnApproveEvolution.disabled = true;
+    btnApproveEvolution.innerHTML = `
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:var(--accent);border-radius:50%;animation:spin-slow 0.8s linear infinite;"></span>
+        Aprovando…
+      </span>
+    `;
+  }
+
   try {
     const result = await api.approvePublication(selectedCycleId);
     if (result.ok) {
@@ -150,10 +197,18 @@ async function approveSelectedPublication() {
       renderCyclesTable(cycles);
       updateApprovalList(cycles);
       selectCycle(selectedCycleId);
-      showToast("Publicação aprovada — ciclo transicionou para PUBLICATING");
+      showToast("Publicação aprovada — ciclo transicionou para PUBLICATING", "success");
     }
   } catch (error) {
     showToast(`Erro ao aprovar publicação: ${error.message}`, "error");
+  } finally {
+    // Restaura o botão
+    if (btnApproveEvolution) {
+      btnApproveEvolution.disabled = false;
+      const cycle = cycles.find((c) => c.id === selectedCycleId);
+      const canApprove = cycle?.state === "AWAITING_PUBLICATION_APPROVAL";
+      btnApproveEvolution.textContent = canApprove ? "✅ Aprovar Publicação" : "Aguardando estado de publicação";
+    }
   }
 }
 
@@ -267,7 +322,10 @@ function formatActivityText(event) {
 // ---------------------------------------------------------------------------
 
 function updateDashboardMetrics(list) {
-  if (statAudit) statAudit.textContent = list.length;
+  if (statAudit) {
+    const current = Number(statAudit.textContent || 0);
+    animateValue(statAudit, current, list.length, 600);
+  }
 }
 
 function updateApprovalList(list) {
@@ -336,6 +394,44 @@ function showToast(message, type = "info") {
   toast.textContent = message;
   document.body.appendChild(toast);
   setTimeout(() => toast.remove(), 4000);
+}
+
+// ---------------------------------------------------------------------------
+// Configuração rápida de provedor NVIDIA (compatível com OpenAI)
+// Quando o usuário seleciona "nvidia", preenche automaticamente provedor
+// como 'openai' e baseUrl da NVIDIA.
+function setupNvidiaShortcut() {
+  const providerSelect = document.querySelector("#setting-provider");
+  const modelInput = document.querySelector("#setting-model");
+  const baseUrlInput = document.querySelector("#setting-baseurl");
+  if (!providerSelect || !modelInput || !baseUrlInput) return;
+
+  providerSelect.addEventListener("change", async () => {
+    if (providerSelect.value !== "nvidia") return;
+
+    // A API da NVIDIA é compatível com OpenAI
+    providerSelect.value = "openai";
+    modelInput.value = modelInput.value || "nvidia/llama-3.1-nemotron-70b-instruct";
+    baseUrlInput.value = baseUrlInput.value || "https://integrate.api.nvidia.com/v1";
+
+    try {
+      await api.putSettingsCategory("ai", {
+        provider: "openai",
+        model: modelInput.value,
+        baseUrl: baseUrlInput.value,
+      });
+      showToast("Provedor NVIDIA configurado (compatível OpenAI). Defina LUCKY_API_KEY com sua chave da NVIDIA.");
+    } catch (error) {
+      showToast(`Erro ao salvar configuração NVIDIA: ${error.message}`, "error");
+    }
+  });
+}
+
+// Inicializar atalho NVIDIA quando o DOM estiver pronto
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", setupNvidiaShortcut);
+} else {
+  setupNvidiaShortcut();
 }
 
 // Exportar para uso global (window) caso necessário
