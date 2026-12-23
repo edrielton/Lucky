@@ -35,6 +35,9 @@ export interface SupervisedEvolutionOptions {
   sandboxGuard?: () => void;
   testRunner?: (root: string, timeoutMs?: number) => Promise<TestRunResult>;
   qualityRunner?: (root: string) => Promise<QualityGateResult>;
+  /** Quando true, gera propostas mas não aplica no sandbox, não executa testes,
+   *  quality gate nem publicação. Útil para --dry-run. */
+  dryRun?: boolean;
 }
 
 /** Opções para execução com State Machine persistente. */
@@ -56,7 +59,7 @@ export interface SupervisedEvolutionWithStateMachineOptions extends Omit<Supervi
 }
 
 export interface SupervisedEvolutionResult {
-  status: "BASELINE_REPROVADA" | "PROPOSTA_RECUSADA" | "EXECUCAO_NAO_AUTORIZADA" | "QUALIDADE_REPROVADA" | "REVISAO_NEGADA" | "PUBLICACAO_NAO_AUTORIZADA" | "PUBLICADO" | "REPROVADO";
+  status: "BASELINE_REPROVADA" | "PROPOSTA_RECUSADA" | "EXECUCAO_NAO_AUTORIZADA" | "QUALIDADE_REPROVADA" | "REVISAO_NEGADA" | "PUBLICACAO_NAO_AUTORIZADA" | "PUBLICADO" | "REPROVADO" | "DRY_RUN";
   sandboxPath: string;
   baselinePath: string;
   attempts: number;
@@ -78,6 +81,37 @@ export async function runSupervisedEvolution(options: SupervisedEvolutionOptions
   const maxAttempts = options.maxAttempts ?? 3;
   if (!Number.isInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 3) throw new Error("maxAttempts deve estar entre 1 e 3.");
   if (!options.objective.trim() || options.objective.length > 5_000) throw new Error("O objetivo da evolução deve ter entre 1 e 5.000 caracteres.");
+
+  // --- Modo dry-run: gera propostas sem aplicar, testar ou publicar ---
+  // Não requer sandbox nem Docker.
+  if (options.dryRun) {
+    const source = fs.realpathSync(path.resolve(options.projectRoot));
+    const analysis = await analyzeProject(source);
+    const proposals: Array<{ attempt: number; summary: string; changes: ProposedFileChange[]; proposalHash: string }> = [];
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const proposal = await options.propose({
+        objective: options.objective,
+        analysis,
+        sandboxPath: source,
+        attempt,
+        previousReport: { ok: true, report: "dry-run: sem execução de testes", testFiles: [], output: "", exitCode: 0, signal: null, timedOut: false, durationMs: 0, isolation: "host" },
+      });
+      if (!proposal) break;
+      const proposalHash = hashCorrectionProposal(proposal);
+      proposals.push({ attempt, summary: proposal.summary, changes: proposal.changes.map((c) => ({ ...c })), proposalHash });
+      emit(options, { type: "proposal", attempt, approved: false, summary: proposal.summary, proposalHash });
+    }
+    return {
+      status: "DRY_RUN",
+      sandboxPath: "",
+      baselinePath: "",
+      attempts: proposals.length,
+      tests: { ok: true, report: "dry-run: não executado", testFiles: [], output: "", exitCode: 0, signal: null, timedOut: false, durationMs: 0, isolation: "host" },
+      changes: [],
+      report: `Modo dry-run: ${proposals.length} proposta(s) gerada(s) sem aplicação no sandbox, testes, quality gate ou publicação.`,
+    };
+  }
+
   (options.sandboxGuard ?? requireSandboxCapability)();
   const source = fs.realpathSync(path.resolve(options.projectRoot));
   const testRunner = options.testRunner ?? ((root: string, timeout?: number) => runSelfTests(root, timeout, { isolation: "docker" }));
