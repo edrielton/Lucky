@@ -15,32 +15,8 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- Overlay de autenticação -->
-  <div id="auth-overlay" class="auth-overlay active">
-    <div class="auth-card glass">
-      <div class="auth-header">
-        <div class="lucky-logo">LUCKY</div>
-        <div class="auth-title">Command Center</div>
-      </div>
-      <p class="auth-subtitle">Acesso restrito — insira o token de acesso</p>
-      <div class="auth-form glass-input">
-        <div class="input-with-toggle">
-          <label class="setting-label" for="access-token">Token de acesso</label>
-        <input type="password" id="access-token" placeholder="Token de acesso" autocomplete="off">
-          <button id="toggle-token" class="btn-toggle" type="button">👁</button>
-        </div>
-        <button id="login-btn" class="btn-primary" type="button">Entrar</button>
-      </div>
-      <div id="auth-error" class="auth-error"></div>
-      <div class="auth-hint">
-        O token é exibido no terminal do Lucky ao iniciar o servidor web.<br>
-        <small>Armazenado em: <code>~/.lucky/web.access.token</code></small>
-      </div>
-    </div>
-  </div>
-
   <!-- Aplicação principal -->
-  <div id="app" class="app hidden">
+  <div id="app" class="app">
     <!-- Sidebar -->
     <nav class="sidebar glass" id="sidebar" role="navigation" aria-label="Módulos do Command Center">
       <div class="sidebar-brand">
@@ -65,7 +41,6 @@
           <div class="user-name">Operador</div>
           <div class="user-status"><span class="status-dot"></span> Conectado</div>
         </div>
-        <button id="logout-btn" class="nav-item logout" type="button" style="display:flex;align-items:center;gap:8px;width:100%;padding:10px 16px;text-align:left;background:none;border:none;color:inherit;cursor:pointer;font:inherit;"><span class="nav-icon" aria-hidden="true">⏻</span><span class="nav-label">Sair</span></button>
       </div>
     </nav>
 

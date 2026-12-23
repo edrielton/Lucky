@@ -239,10 +239,7 @@ async function stopActiveCycle() {
 // ---------------------------------------------------------------------------
 
 function connectSSE() {
-  const token = getSessionTokenFromStorage();
-  if (!token) return;
-
-  const sse = new EventSource(`/api/v1/events?token=${encodeURIComponent(token)}`);
+  const sse = new EventSource(`/api/v1/events`);
 
   sse.onopen = () => {
     updateSystemStatus("conectado");
@@ -361,10 +358,6 @@ function updateApprovalList(list) {
 // ---------------------------------------------------------------------------
 // Utilitários
 // ---------------------------------------------------------------------------
-
-function getSessionTokenFromStorage() {
-  return localStorage.getItem("lucky_web_token") || null;
-}
 
 function updateSystemStatus(status) {
   const dot = document.querySelector("#system-status .status-dot");

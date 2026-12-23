@@ -357,34 +357,8 @@ async function handleApi(
   const resource = segments[0];
   const id = segments[1];
 
-  // Rotas de auth não requerem sessão
-  if (resource === "auth") {
-    if (pathname === "/api/v1/auth/login" && method === "POST") {
-      await handleLogin(req, res);
-      return;
-    }
-    if (pathname === "/api/v1/auth/logout" && method === "POST") {
-      await handleLogout(req, res);
-      return;
-    }
-    if (pathname === "/api/v1/auth/session" && method === "GET") {
-      await handleSession(req, res);
-      return;
-    }
-    sendError(res, 404, "not_found", "Endpoint de auth não encontrado.", req);
-    return;
-  }
-
-  // Todas as outras rotas requerem autenticação
-  const auth = req.headers.authorization ?? "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : undefined;
-  const session = validateSession(token);
-  if (!session) {
-    sendError(res, 401, "unauthorized", "Sessão inválida ou expirada. Faça login novamente.", req);
-    return;
-  }
-  req.session = session;
-
+  // Todas as rotas da API são acessíveis diretamente no servidor local
+  // (sem autenticação por token, já que o Command Center roda apenas em localhost)
   try {
     switch (resource) {
       case "system": {
