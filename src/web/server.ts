@@ -451,10 +451,11 @@ function serveStatic(res: http.ServerResponse, filePath: string, contentType?: s
     const ext = path.extname(filePath).toLowerCase();
     const type = contentType ?? mimeType(ext);
     const stat = fs.lstatSync(filePath);
+    const isHtml = ext === ".html";
     res.writeHead(200, {
       "Content-Type": type,
       "Content-Length": String(stat.size),
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": isHtml ? "no-cache, no-store, must-revalidate" : "public, max-age=3600",
     });
     fs.createReadStream(filePath).pipe(res);
   } catch (error) {
