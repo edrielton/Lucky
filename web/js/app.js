@@ -3,13 +3,15 @@
  *
  * Gerencia navegação entre views, renderização de dados da API,
  * eventos SSE em tempo real e interações do usuário.
+ * Sem autenticação: servidor roda apenas em localhost.
  */
 
-import { api, login, logout, getSessionToken, hasAccessToken, onSSE } from "./api.js";
+import { api, onSSE } from "./api.js";
 
 // ------------------------------------------------------------------
 // Estado
 // ------------------------------------------------------------------
+
 const state = {
   currentView: "dashboard",
   systemStatus: null,
@@ -25,13 +27,9 @@ const state = {
 // ------------------------------------------------------------------
 // Elementos DOM
 // ------------------------------------------------------------------
+
 const els = {
   app: document.getElementById("app"),
-  authOverlay: document.getElementById("auth-overlay"),
-  accessTokenInput: document.getElementById("access-token"),
-  loginBtn: document.getElementById("login-btn"),
-  authError: document.getElementById("auth-error"),
-  logoutBtn: document.getElementById("logout-btn"),
   menuToggle: document.getElementById("menu-toggle"),
   sidebar: document.getElementById("sidebar"),
   navItems: document.querySelectorAll(".nav-item"),
@@ -45,44 +43,7 @@ const els = {
 // Utilitários de UI
 // ------------------------------------------------------------------
 
-function showAuthError(message) {
-  if (els.authError) els.authError.textContent = message;
-}
-
-function clearAuthError() {
-  if (els.authError) els.authError.textContent = "";
-}
-
-function showAuthDiagnostic(message, type = "info") {
-  let diag = document.getElementById("auth-diagnostic");
-  if (!diag) {
-    diag = document.createElement("div");
-    diag.id = "auth-diagnostic";
-    diag.style.marginTop = "12px";
-    diag.style.padding = "10px 14px";
-    diag.style.borderRadius = "8px";
-    diag.style.fontSize = "0.8rem";
-    diag.style.fontFamily = "ui-monospace, monospace";
-    diag.style.lineHeight = "1.4";
-    diag.style.whiteSpace = "pre-wrap";
-    const authForm = document.querySelector(".auth-form");
-    if (authForm) authForm.after(diag);
-  }
-  const colorMap = {
-    info: "var(--text-muted)",
-    success: "var(--success)",
-    error: "var(--danger)",
-    warning: "var(--amber)",
-  };
-  diag.style.color = colorMap[type] ?? "var(--text-muted)";
-  diag.style.background = type === "error" ? "rgba(255,59,92,0.1)" : type === "success" ? "rgba(34,211,126,0.1)" : "rgba(0,243,255,0.1)";
-  diag.style.border = `1px solid ${type === "error" ? "var(--danger-glow)" : type === "success" ? "var(--success-glow)" : "var(--glass-border)"}`;
-  diag.textContent = message;
-  return diag;
-}
-
 function showAppError(message) {
-  // Mostra erro visível se algo der errado durante a inicialização
   const app = els.app;
   if (!app) return;
   app.innerHTML = `
@@ -155,18 +116,14 @@ window.addEventListener("unhandledrejection", (event) => {
 
 function init() {
   try {
-    setupAuth();
     setupNavigation();
     setupClock();
 
-    // Se já há sessão salva, entrar direto no app
-    const existing = getSessionToken();
-    if (existing) {
-      hideAuth();
-      showApp();
-      loadInitialData();
-      startRefresh();
-    }
+    // Entrar direto no app (sem autenticação)
+    showApp();
+    loadInitialData();
+    startRefresh();
+    setupSSEListeners();
 
     // Expor globalmente para uso pelos módulos de API
     Object.defineProperty(window, "__luckyApp", { value: state, writable: true });
@@ -176,87 +133,14 @@ function init() {
   }
 }
 
-function setupAuth() {
-  if (!els.loginBtn || !els.accessTokenInput) {
-    console.error("Elementos de auth não encontrados no DOM");
-    return;
-  }
-
-  // Diagnóstico de conexão ao iniciar
-  async function checkConnection() {
-    const diag = showAuthDiagnostic("Testando conexão com o servidor...", "info");
-    try {
-      const res = await fetch("/api/v1/system/status", {
-        method: "GET",
-        headers: { "Content-Type": "application/json; charset=utf-8" },
-        signal: AbortSignal.timeout(5000),
-      });
-      if (res.ok) {
-        showAuthDiagnostic("✓ Servidor online e respondendo.", "success");
-      } else {
-        showAuthDiagnostic(`⚠ Servidor respondeu com status ${res.status}.`, "warning");
-      }
-    } catch (error) {
-      showAuthDiagnostic(`✗ Não foi possível conectar ao servidor.\n${error.message}`, "error");
-    }
-  }
-  checkConnection();
-
-  els.loginBtn.addEventListener("click", async () => {
-    const token = els.accessTokenInput.value.trim();
-    if (!token) {
-      showAuthError("Informe o token de acesso.");
-      return;
-    }
-    clearAuthError();
-    const originalText = els.loginBtn.textContent;
-    els.loginBtn.textContent = "Entrando...";
-    els.loginBtn.disabled = true;
-    try {
-      showAuthDiagnostic("Enviando token para o servidor...", "info");
-      await login(token);
-      showAuthDiagnostic("Login aprovado. Carregando aplicação...", "success");
-      hideAuth();
-      showApp();
-      loadInitialData();
-      startRefresh();
-    } catch (error) {
-      showAuthError(error.message || "Falha ao autenticar.");
-      showAuthDiagnostic(`Erro no login: ${error.message}`, "error");
-      console.error("Login falhou:", error);
-    } finally {
-      els.loginBtn.textContent = originalText;
-      els.loginBtn.disabled = false;
-    }
-  });
-
-  els.accessTokenInput.addEventListener("keypress", (e) => {
-    if (e.key === "Enter") els.loginBtn.click();
-  });
-
-  // Toggle mostrar/ocultar token
-  const toggleBtn = document.getElementById("toggle-token");
-  if (toggleBtn) {
-    toggleBtn.addEventListener("click", () => {
-      const input = els.accessTokenInput;
-      if (input.type === "password") {
-        input.type = "text";
-        toggleBtn.textContent = "🙈";
-      } else {
-        input.type = "password";
-        toggleBtn.textContent = "👁";
-      }
+function setupNavigation() {
+  els.navItems.forEach((item) => {
+    item.addEventListener("click", (e) => {
+      e.preventDefault();
+      const view = item.dataset.view;
+      if (view) switchView(view);
     });
-  }
-
-  if (els.logoutBtn) {
-    els.logoutBtn.addEventListener("click", () => {
-      logout();
-      hideApp();
-      showAuth();
-      stopRefresh();
-    });
-  }
+  });
 
   if (els.menuToggle) {
     els.menuToggle.addEventListener("click", () => {
@@ -272,30 +156,11 @@ function setupAuth() {
   });
 }
 
-function setupNavigation() {
-  els.navItems.forEach((item) => {
-    item.addEventListener("click", (e) => {
-      e.preventDefault();
-      const view = item.dataset.view;
-      if (view) switchView(view);
-    });
-  });
-}
-
 function setupClock() {
   setInterval(() => {
     const now = new Date();
     if (els.clock) els.clock.textContent = now.toLocaleTimeString("pt-BR", { hour12: false });
   }, 1000);
-}
-
-function showAuth() {
-  if (els.authOverlay) els.authOverlay.classList.add("active");
-  if (els.app) els.app.classList.add("hidden");
-}
-
-function hideAuth() {
-  if (els.authOverlay) els.authOverlay.classList.remove("active");
 }
 
 function showApp() {
@@ -309,6 +174,7 @@ function hideApp() {
 // ------------------------------------------------------------------
 // Navegação de views
 // ------------------------------------------------------------------
+
 async function switchView(view) {
   state.currentView = view;
 
@@ -360,6 +226,7 @@ function viewTitle(view) {
 // ------------------------------------------------------------------
 // Carregamento inicial e refresh
 // ------------------------------------------------------------------
+
 async function loadInitialData() {
   try {
     const [status, health] = await Promise.all([
@@ -408,16 +275,17 @@ function stopRefresh() {
 // ------------------------------------------------------------------
 // SSE listeners (tempo real)
 // ------------------------------------------------------------------
+
 function setupSSEListeners() {
   onSSE("mission:created", (payload) => {
-    addToast(`Nova missão: ${payload.mission.goal}`);
+    addToast(`Nova missão: ${payload.mission?.goal}`);
     if (state.currentView === "tasks" || state.currentView === "dashboard") loadTasks();
   });
   onSSE("mission:status_changed", (payload) => {
     if (state.currentView === "tasks" || state.currentView === "dashboard") loadTasks();
   });
   onSSE("cycle:created", (payload) => {
-    addToast(`Novo ciclo de evolução: ${payload.cycle.objective}`);
+    addToast(`Novo ciclo de evolução: ${payload.cycle?.objective}`);
     if (state.currentView === "evolution") loadEvolution();
   });
   onSSE("cycle:transitioned", (payload) => {
@@ -446,6 +314,7 @@ function setupSSEListeners() {
 // ------------------------------------------------------------------
 // View: Dashboard
 // ------------------------------------------------------------------
+
 async function loadDashboard() {
   try {
     const status = await api.getSystemStatus();
@@ -578,6 +447,7 @@ function renderDashboardActivity(entries) {
 // ------------------------------------------------------------------
 // View: Intelligence
 // ------------------------------------------------------------------
+
 async function loadIntelligence() {
   try {
     const [provider, status] = await Promise.all([
@@ -679,6 +549,7 @@ function setupChat() {
 // ------------------------------------------------------------------
 // View: Evolution
 // ------------------------------------------------------------------
+
 async function loadEvolution() {
   try {
     const cycles = await api.listCycles();
@@ -808,6 +679,7 @@ function setupEvolutionControls() {
 // ------------------------------------------------------------------
 // View: Security
 // ------------------------------------------------------------------
+
 async function loadSecurity() {
   try {
     const [sandbox, policies, integrity] = await Promise.all([
@@ -896,6 +768,7 @@ function renderSecurityCritical(entries) {
 // ------------------------------------------------------------------
 // View: Tasks
 // ------------------------------------------------------------------
+
 async function loadTasks() {
   try {
     const [stats, missions] = await Promise.all([
@@ -990,6 +863,7 @@ Object.assign(window.__luckyApp, {
 // ------------------------------------------------------------------
 // View: Monitoring
 // ------------------------------------------------------------------
+
 async function loadMonitoring() {
   try {
     const metrics = await api.getSystemMetrics();
@@ -1052,6 +926,7 @@ function formatUptime(seconds) {
 // ------------------------------------------------------------------
 // View: Terminal
 // ------------------------------------------------------------------
+
 async function loadTerminal() {
   try {
     const logs = await api.listTerminalLogs(100);
@@ -1103,6 +978,7 @@ function setupTerminalControls() {
 // ------------------------------------------------------------------
 // View: Settings
 // ------------------------------------------------------------------
+
 async function loadSettings() {
   try {
     const settings = await api.getSettings();
@@ -1179,6 +1055,7 @@ function setupSettingsForm() {
 // ------------------------------------------------------------------
 // System status rendering
 // ------------------------------------------------------------------
+
 function renderSystemStatusText(status) {
   if (!els.statusText) return;
   if (!status) {
@@ -1197,6 +1074,7 @@ function renderSystemStatus(label, connected) {
 // ------------------------------------------------------------------
 // Toast notifications
 // ------------------------------------------------------------------
+
 let toastContainer = null;
 function addToast(message, type = "info") {
   if (!toastContainer) {
@@ -1227,10 +1105,10 @@ function addToast(message, type = "info") {
 // ------------------------------------------------------------------
 // PWA Installation
 // ------------------------------------------------------------------
+
 let deferredPrompt = null;
 
 function initPWAInstall() {
-  // Cria o elemento de prompt de instalação
   const installBar = document.createElement("div");
   installBar.id = "install-prompt";
   installBar.className = "install-prompt";
@@ -1259,11 +1137,9 @@ function initPWAInstall() {
     deferredPrompt = null;
   };
 
-  // Escuta o evento beforeinstallprompt
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    // Mostra o prompt após um pequeno atraso
     setTimeout(() => {
       if (deferredPrompt && !window.matchMedia('(display-mode: standalone)').matches) {
         installBar.style.display = "block";
@@ -1271,7 +1147,6 @@ function initPWAInstall() {
     }, 3000);
   });
 
-  // Esconde o prompt se já estiver instalado em modo standalone
   if (window.matchMedia('(display-mode: standalone)').matches) {
     installBar.style.display = "none";
   }
@@ -1280,6 +1155,6 @@ function initPWAInstall() {
 // ------------------------------------------------------------------
 // Iniciar
 // ------------------------------------------------------------------
+
 init();
 initPWAInstall();
-setupSSEListeners();
