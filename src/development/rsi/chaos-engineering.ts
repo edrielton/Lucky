@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { spawnSync } from "node:child_process";
 import type { DatabaseSync } from "node:sqlite";
 
@@ -522,7 +523,7 @@ ${Object.entries(targetSelector.labelSelectors).map(([k, v]) => `      ${k}: "${
   private async injectDiskFill(experiment: ChaosExperimentConfig): Promise<void> {
     const { namespace, targetSelector, parameters } = experiment;
     const diskPercent = parameters.diskPercent || 90;
-    const path = parameters.path || "/tmp";
+    const chaosPath = parameters.path || os.tmpdir();
 
     const manifest = `
 apiVersion: chaos-mesh.org/v1alpha1
@@ -539,7 +540,7 @@ ${Object.entries(targetSelector.labelSelectors).map(([k, v]) => `      ${k}: "${
     disk:
       workers: 1
       size: "${diskPercent}%"
-      path: "${path}"
+      path: "${chaosPath}"
   duration: "${experiment.durationSeconds}s"
 `;
     this.applyManifest(manifest);
@@ -810,7 +811,7 @@ ${Object.entries(targetSelector.labelSelectors).map(([k, v]) => `      ${k}: "${
 
   private applyManifest(manifest: string): void {
     // Salva manifest temporário e aplica
-    const tempFile = `/tmp/chaos-${randomUUID()}.yaml`;
+    const tempFile = path.join(os.tmpdir(), `chaos-${randomUUID()}.yaml`);
     fs.writeFileSync(tempFile, manifest);
     this.executeKubectl(`kubectl apply -f ${tempFile}`);
     fs.unlinkSync(tempFile);

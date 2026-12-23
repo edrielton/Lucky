@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { createPluginManager, loadManifest, validateManifest, hashPluginDir } from "./registry.ts";
 import type {
   PluginManager,
@@ -153,8 +154,8 @@ export function createTestPluginContext(
   const readonlyCore = core
     ? {
         agentState: {
-          workspace: core.workspace ?? "/tmp",
-          home: core.home ?? "/tmp/.lucky",
+          workspace: core.workspace ?? os.tmpdir(),
+          home: core.home ?? path.join(os.tmpdir(), ".lucky"),
           mode: (core.mode ?? "ask") as Mode,
         },
         store: core.store ?? { getMission: () => undefined, listMissions: () => [], listStructuredMemory: () => [], listExperiences: () => [], listInsights: () => [] },
@@ -162,7 +163,7 @@ export function createTestPluginContext(
         currentCycle: core.cycleManager ? undefined : undefined,
       }
     : {
-        agentState: { workspace: "/tmp", home: "/tmp/.lucky", mode: "ask" as Mode },
+        agentState: { workspace: os.tmpdir(), home: path.join(os.tmpdir(), ".lucky"), mode: "ask" as Mode },
         store: { getMission: () => undefined, listMissions: () => [], listStructuredMemory: () => [], listExperiences: () => [], listInsights: () => [] },
         audit: { count: () => 0, verify: () => ({ ok: true }) },
       };
