@@ -114,6 +114,7 @@ export async function handleCycles(
   // transicionando para PUBLICATING. Dispara evento SSE e auditoria.
   // ------------------------------------------------------------------
   if (method === "POST" && url.pathname === `/api/v1/cycles/${id}/approve-publication`) {
+    if (!id) { sendError(res, 400, "invalid_id", "ID do ciclo é obrigatório."); return; }
     const cycle = manager.getCycle(id);
     if (!cycle) { sendError(res, 404, "not_found", "Ciclo não encontrado."); return; }
     if (cycle.state !== "AWAITING_PUBLICATION_APPROVAL") {
