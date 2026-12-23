@@ -417,8 +417,15 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
   try {
     webServer = startWebServer();
     accessToken = getAccessToken();
-    console.log(`🌐 Command Center ativo em http://127.0.0.1:${WEB_PORT}`);
-    console.log(`🔑 Token de acesso: ${accessToken}  (também em ~/.lucky/web.access.token)`);
+    console.log("");
+    console.log("┌─────────────────────────────────────────────────────────────────┐");
+    console.log("│ 🌐  LUCKY COMMAND CENTER — SITE RODANDO COM SUCESSO            │");
+    console.log("├─────────────────────────────────────────────────────────────────┤");
+    console.log(`│  URL: http://127.0.0.1:${WEB_PORT}                                │`);
+    console.log(`│  Token: ${accessToken}  │`);
+    console.log("│  Acesse no navegador e faça login com o token acima.            │");
+    console.log("└─────────────────────────────────────────────────────────────────┘");
+    console.log("");
   } catch (webErr) {
     console.warn(`⚠ Não foi possível iniciar o Command Center: ${(webErr as Error).message}`);
     console.warn("   O Lucky continua funcionando apenas via CLI. Tente LUCKY_WEB_PORT=43129 para outra porta.\n");
