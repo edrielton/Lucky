@@ -14,6 +14,16 @@ export interface MemoryItem { id: string; kind: MemoryKind; content: string; con
 export interface Experience { id: string; kind: ExperienceKind; context: string; action: string; result: string; confidence: Confidence; created: string }
 export interface LearningInsight { fingerprint: string; category: string; summary: string; occurrences: number; evidenceIds: string[]; confidence: Confidence; updated: string }
 
+/** Resultado de busca full-text. */
+export interface SearchResult {
+  id: string;
+  kind?: string;
+  content: string;
+  source?: string;
+  tags?: string[];
+  rank?: number;
+}
+
 export class Store {
   private db: DatabaseSync;
   constructor(db: DatabaseSync) {
@@ -32,7 +42,36 @@ export class Store {
       fingerprint TEXT PRIMARY KEY, category TEXT NOT NULL, summary TEXT NOT NULL,
       occurrences INTEGER NOT NULL, evidence_ids TEXT NOT NULL, confidence TEXT NOT NULL, updated TEXT NOT NULL);
       INSERT OR IGNORE INTO memory_items(id,kind,content,confidence,source,tags,metadata,created)
-      SELECT 'legacy-' || id, 'semantic', text, confidence, source, '[]', '{"migrated":true}', created FROM memory;`);
+      SELECT 'legacy-' || id, 'semantic', text, confidence, source, '[]', '{"migrated":true}', created FROM memory;
+
+      -- Tabelas FTS5 externas para busca full-text em memórias e experiências
+      -- (armazenam cópias dos dados indexados)
+      CREATE VIRTUAL TABLE IF NOT EXISTS memory_items_fts USING fts5(content, tags);
+      CREATE VIRTUAL TABLE IF NOT EXISTS experiences_fts USING fts5(context, action, result);
+
+      -- Triggers para manter memory_items_fts sincronizado (usa rowid automático)
+      CREATE TRIGGER IF NOT EXISTS memory_items_ai AFTER INSERT ON memory_items BEGIN
+        INSERT INTO memory_items_fts(content, tags) VALUES (new.content, new.tags);
+      END;
+      CREATE TRIGGER IF NOT EXISTS memory_items_ad AFTER DELETE ON memory_items BEGIN
+        DELETE FROM memory_items_fts WHERE content = old.content AND tags = old.tags;
+      END;
+      CREATE TRIGGER IF NOT EXISTS memory_items_au AFTER UPDATE ON memory_items BEGIN
+        DELETE FROM memory_items_fts WHERE content = old.content AND tags = old.tags;
+        INSERT INTO memory_items_fts(content, tags) VALUES (new.content, new.tags);
+      END;
+
+      -- Triggers para manter experiences_fts sincronizado
+      CREATE TRIGGER IF NOT EXISTS experiences_ai AFTER INSERT ON experiences BEGIN
+        INSERT INTO experiences_fts(context, action, result) VALUES (new.context, new.action, new.result);
+      END;
+      CREATE TRIGGER IF NOT EXISTS experiences_ad AFTER DELETE ON experiences BEGIN
+        DELETE FROM experiences_fts WHERE context = old.context AND action = old.action AND result = old.result;
+      END;
+      CREATE TRIGGER IF NOT EXISTS experiences_au AFTER UPDATE ON experiences BEGIN
+        DELETE FROM experiences_fts WHERE context = old.context AND action = old.action AND result = old.result;
+        INSERT INTO experiences_fts(context, action, result) VALUES (new.context, new.action, new.result);
+      END;`);
   }
   createMission(goal: string): Mission {
     const m: Mission = { id: randomUUID().slice(0, 8), goal, status: "PENDING", criteria: [], result: "", created: new Date().toISOString() };
@@ -84,6 +123,56 @@ export class Store {
   listExperiences(limit = 500): Experience[] {
     const rows = this.db.prepare("SELECT * FROM experiences ORDER BY created DESC LIMIT ?").all(Math.max(1, Math.min(2000, limit))) as Array<Record<string, string>>;
     return rows.map((r) => ({ id: r.id, kind: r.kind as ExperienceKind, context: r.context, action: r.action, result: r.result, confidence: r.confidence as Confidence, created: r.created }));
+  }
+
+  /** Busca full-text em memórias estruturadas (memory_items) via FTS5. */
+  searchMemory(query: string, limit = 20): SearchResult[] {
+    if (!query.trim()) return [];
+    try {
+      const rows = this.db.prepare(`
+        SELECT content, tags, bm25(memory_items_fts) AS rank
+        FROM memory_items_fts
+        WHERE memory_items_fts MATCH ?
+        ORDER BY rank
+        LIMIT ?
+      `).all(query, limit) as Array<Record<string, string>>;
+      return rows.map((r) => ({
+        id: `fts-${r.content.slice(0, 40)}`,
+        kind: undefined,
+        content: r.content,
+        source: undefined,
+        tags: r.tags ? JSON.parse(r.tags) : [],
+        rank: Number(r.rank),
+      }));
+    } catch {
+      // FTS5 não disponível ou erro na query: degradação graciosa
+      return [];
+    }
+  }
+
+  /** Busca full-text em experiências via FTS5. */
+  searchExperiences(query: string, limit = 20): SearchResult[] {
+    if (!query.trim()) return [];
+    try {
+      const rows = this.db.prepare(`
+        SELECT context, action, result, bm25(experiences_fts) AS rank
+        FROM experiences_fts
+        WHERE experiences_fts MATCH ?
+        ORDER BY rank
+        LIMIT ?
+      `).all(query, limit) as Array<Record<string, string>>;
+      return rows.map((r) => ({
+        id: `fts-exp-${r.context.slice(0, 40)}`,
+        kind: undefined,
+        content: r.context,
+        source: r.action ?? r.result ?? "",
+        tags: [],
+        rank: Number(r.rank),
+      }));
+    } catch {
+      // FTS5 não disponível ou erro na query: degradação graciosa
+      return [];
+    }
   }
   saveInsight(insight: LearningInsight): void {
     this.db.prepare(`INSERT INTO learning_insights VALUES(?,?,?,?,?,?,?)
