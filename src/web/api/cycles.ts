@@ -108,5 +108,28 @@ export async function handleCycles(
     return;
   }
 
+  // ------------------------------------------------------------------
+  // POST /api/v1/cycles/:id/approve-publication
+  // Aprova a publicação de um ciclo em AWAITING_PUBLICATION_APPROVAL,
+  // transicionando para PUBLICATING. Dispara evento SSE e auditoria.
+  // ------------------------------------------------------------------
+  if (method === "POST" && url.pathname === `/api/v1/cycles/${id}/approve-publication`) {
+    const cycle = manager.getCycle(id);
+    if (!cycle) { sendError(res, 404, "not_found", "Ciclo não encontrado."); return; }
+    if (cycle.state !== "AWAITING_PUBLICATION_APPROVAL") {
+      sendError(res, 400, "invalid_state", `Ciclo está em ${cycle.state}; somente AWAITING_PUBLICATION_APPROVAL pode ser aprovado para publicação.`);
+      return;
+    }
+    try {
+      const updated = manager.transition(id, "PUBLICATING", "web-user");
+      audit.log("cycle_approve_publication", "development", `id=${id} from=${cycle.state} to=PUBLICATING`);
+      broadcastEvent("cycle:approve_publication", { cycleId: id, fromState: cycle.state, toState: "PUBLICATING" });
+      sendJson(res, 200, { ok: true, cycle: updated });
+    } catch (error) {
+      sendError(res, 400, "transition_error", (error as Error).message);
+    }
+    return;
+  }
+
   sendError(res, 404, "not_found", "Endpoint não encontrado.");
 }
