@@ -23,6 +23,7 @@ import { Store } from "../store.ts";
 import { NullProvider, OllamaProvider, OpenAICompatProvider } from "../model/providers.ts";
 import { FallbackProvider } from "../model/fallback.ts";
 import { inspectSandboxCapability } from "../security/sandbox.ts";
+import { CSS_CONTENT } from "./css-content.ts";
 
 function buildSingleProvider(kind: string, model: string) {
   if (kind === "ollama") return new OllamaProvider(process.env.LUCKY_BASE_URL ?? "http://localhost:11434", model);
@@ -450,8 +451,21 @@ function serveStatic(res: http.ServerResponse, filePath: string, contentType?: s
 
     const ext = path.extname(filePath).toLowerCase();
     const type = contentType ?? mimeType(ext);
-    const stat = fs.lstatSync(filePath);
     const isHtml = ext === ".html";
+
+    // Serve CSS embutido para evitar problemas de cache do sistema de arquivos
+    if (ext === ".css" && filePath.endsWith("style.css")) {
+      const body = CSS_CONTENT;
+      res.writeHead(200, {
+        "Content-Type": "text/css; charset=utf-8",
+        "Content-Length": String(Buffer.byteLength(body)),
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+      });
+      res.end(body);
+      return;
+    }
+
+    const stat = fs.lstatSync(filePath);
     res.writeHead(200, {
       "Content-Type": type,
       "Content-Length": String(stat.size),

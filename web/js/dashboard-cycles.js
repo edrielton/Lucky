@@ -178,37 +178,15 @@ function selectCycle(id) {
 async function approveSelectedPublication() {
   if (!selectedCycleId) return;
 
-  // Estado de loading no botão
-  if (btnApproveEvolution) {
-    btnApproveEvolution.disabled = true;
-    btnApproveEvolution.innerHTML = `
-      <span style="display:flex;align-items:center;gap:6px;">
-        <span style="display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:var(--accent);border-radius:50%;animation:spin-slow 0.8s linear infinite;"></span>
-        Aprovando…
-      </span>
-    `;
-  }
-
   try {
     const result = await api.approvePublication(selectedCycleId);
     if (result.ok) {
       const cycle = cycles.find((c) => c.id === selectedCycleId);
       if (cycle) cycle.state = "PUBLICATING";
-      renderCyclesTable(cycles);
-      updateApprovalList(cycles);
-      selectCycle(selectedCycleId);
       showToast("Publicação aprovada — ciclo transicionou para PUBLICATING", "success");
     }
   } catch (error) {
-    showToast(`Erro ao aprovar publicação: ${error.message}`, "error");
-  } finally {
-    // Restaura o botão
-    if (btnApproveEvolution) {
-      btnApproveEvolution.disabled = false;
-      const cycle = cycles.find((c) => c.id === selectedCycleId);
-      const canApprove = cycle?.state === "AWAITING_PUBLICATION_APPROVAL";
-      btnApproveEvolution.textContent = canApprove ? "✅ Aprovar Publicação" : "Aguardando estado de publicação";
-    }
+    throw error;
   }
 }
 
@@ -331,6 +309,15 @@ function updateApprovalList(list) {
   const pending = list.filter((c) => c.state === "AWAITING_PUBLICATION_APPROVAL");
   approvalList.replaceChildren();
 
+  // Cabeçalho com contador
+  const header = document.createElement("div");
+  header.className = "approval-header";
+  header.innerHTML = `
+    <span class="badge badge-amber">⚠ Pendente</span>
+    <span class="count">${pending.length} ciclo(s) aguardando publicação</span>
+  `;
+  approvalList.appendChild(header);
+
   if (pending.length === 0) {
     approvalEmpty.style.display = "block";
     return;
@@ -341,15 +328,36 @@ function updateApprovalList(list) {
     const item = document.createElement("div");
     item.className = "approval-item";
     item.innerHTML = `
-      <div class="approval-info">
+      <div class="approval-badge">⚠</div>
+      <div class="approval-content">
         <div class="approval-id">${cycle.id.slice(0, 8)}</div>
-        <div class="approval-objective" title="${cycle.objective}">${truncate(cycle.objective, 40)}</div>
+        <div class="approval-objective" title="${cycle.objective}">${truncate(cycle.objective, 60)}</div>
       </div>
-      <button class="btn-success approve-btn" data-id="${cycle.id}">Aprovar</button>
+      <div class="approval-actions">
+        <button class="btn-approve-cycle" data-id="${cycle.id}" title="Aprovar publicação">
+          Aprovar
+        </button>
+      </div>
     `;
-    item.querySelector(".approve-btn").addEventListener("click", () => {
-      selectedCycleId = cycle.id;
-      approveSelectedPublication();
+    const btn = item.querySelector(".btn-approve-cycle");
+    btn.addEventListener("click", async () => {
+      btn.classList.add("loading");
+      btn.textContent = "Aprovando…";
+      item.classList.add("approve-clicked");
+      try {
+        selectedCycleId = cycle.id;
+        await approveSelectedPublication();
+        btn.textContent = "✅ Aprovado";
+        btn.style.background = "linear-gradient(135deg, var(--success), #10b981)";
+        setTimeout(() => {
+          loadCycles();
+        }, 800);
+      } catch (error) {
+        btn.classList.remove("loading");
+        btn.textContent = "Aprovar";
+        item.classList.remove("approve-clicked");
+        showToast(`Erro ao aprovar: ${error.message}`, "error");
+      }
     });
     approvalList.appendChild(item);
   }
