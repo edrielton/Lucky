@@ -5,17 +5,17 @@
  * Atualiza o cache quando há nova versão.
  */
 
-const CACHE_NAME = "lucky-cc-v1";
+const CACHE_NAME = "lucky-cc-v2";
 const STATIC_ASSETS = [
-  "/",
-  "/index.html",
   "/css/style.css",
   "/js/api.js",
   "/js/app.js",
+  "/js/dashboard-cycles.js",
   "/assets/favicon.svg",
 ];
 
 // Instala o service worker e coloca arquivos estáticos em cache
+// (index.html NÃO é cacheado para evitar servir versão antiga com login)
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -24,7 +24,7 @@ self.addEventListener("install", (event) => {
   );
 });
 
-// Ativa o service worker e limpa caches antigos
+// Ativa o service worker e limpa caches antigos (incluindo o v1 com login)
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -36,7 +36,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Intercepta requisições: tenta a rede primeiro, cai no cache se falhar
+// Intercepta requisições: rede primeiro para navegações, cache para assets
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
@@ -45,13 +45,20 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Para navegações (index.html), sempre busca na rede primeiro
+  if (event.request.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
+    event.respondWith(
+      fetch(event.request).catch(() => {
+        return caches.match("/index.html");
+      })
+    );
+    return;
+  }
+
+  // Para assets estáticos: cache primeiro, rede como fallback
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      if (cached) {
-        return cached;
-      }
-      return fetch(event.request).then((response) => {
-        // Só cacheia requisições GET bem-sucedidas
+      return cached || fetch(event.request).then((response) => {
         if (response.status === 200 && event.request.method === "GET") {
           const responseClone = response.clone();
           caches.open(CACHE_NAME).then((cache) => {
@@ -59,11 +66,6 @@ self.addEventListener("fetch", (event) => {
           });
         }
         return response;
-      }).catch(() => {
-        // Se estiver offline e não houver cache, mostra página básica
-        if (event.request.mode === "navigate") {
-          return caches.match("/index.html");
-        }
       });
     })
   );
