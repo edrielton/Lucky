@@ -175,6 +175,7 @@ export const api = {
   getCycle: (id) => request(`/api/v1/cycles/${id}`),
   createCycle: (config) => request("/api/v1/cycles", { method: "POST", body: config }),
   transitionCycle: (id, newState, metadata) => request(`/api/v1/cycles/${id}/transition`, { method: "POST", body: { newState, metadata } }),
+  approvePublication: (id) => request(`/api/v1/cycles/${id}/approve-publication`, { method: "POST" }),
   cancelCycle: (id) => request(`/api/v1/cycles/${id}/cancel`, { method: "POST" }),
   getCycleTransitions: (id) => request(`/api/v1/cycles/${id}/transitions`),
 

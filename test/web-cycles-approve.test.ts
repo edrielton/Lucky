@@ -64,9 +64,11 @@ function advanceTo(manager: CycleManager, id: string, targetState: string, steps
 describe("web api cycles — approve publication HTTP (dashboard)", () => {
   // Usa o mesmo db do servidor web para que o handler veja os ciclos criados no teste
   const manager = new CycleManager({ db: webDb, lockTimeoutMs: 5 * 60 * 1000 });
+  let counter = 0;
+  function nextId(prefix: string) { return `${prefix}-${++counter}`; }
 
   it("POST /api/v1/cycles/:id/approve-publication transiciona para PUBLICATING", async () => {
-    const id = "cycle-http-1";
+    const id = nextId("cycle-http-1");
     setupCycle(manager, id, "teste HTTP approve publication");
     advanceTo(manager, id, "AWAITING_PUBLICATION_APPROVAL", [
       "ANALYZING", "PROPOSING", "SANDBOXING", "IMPLEMENTING", "TESTING",
@@ -83,7 +85,7 @@ describe("web api cycles — approve publication HTTP (dashboard)", () => {
   });
 
   it("POST /api/v1/cycles/:id/approve-publication recusa se ciclo não estiver em AWAITING_PUBLICATION_APPROVAL", async () => {
-    const id = "cycle-http-2";
+    const id = nextId("cycle-http-2");
     setupCycle(manager, id, "teste recusa");
     advanceTo(manager, id, "ANALYZING", ["ANALYZING"]);
 
@@ -95,7 +97,7 @@ describe("web api cycles — approve publication HTTP (dashboard)", () => {
   });
 
   it("GET /api/v1/cycles lista ciclos com filtro de estado", async () => {
-    const id = "cycle-list-1";
+    const id = nextId("cycle-list-1");
     setupCycle(manager, id, "listar");
     advanceTo(manager, id, "AWAITING_PUBLICATION_APPROVAL", [
       "ANALYZING", "PROPOSING", "SANDBOXING", "IMPLEMENTING", "TESTING",
