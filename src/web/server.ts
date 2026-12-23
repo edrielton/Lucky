@@ -442,6 +442,11 @@ async function handleApi(
         await handleNotificacoes(req, res, method);
         break;
       }
+      case "metrics": {
+        const { handleMetrics } = await import("./api/metrics.ts");
+        await handleMetrics(req, res, method);
+        break;
+      }
       default:
         sendError(res, 404, "not_found", "Recurso da API não encontrado.");
     }
