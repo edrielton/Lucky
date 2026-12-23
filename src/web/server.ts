@@ -21,14 +21,31 @@ import { openDb } from "../db.ts";
 import { Audit } from "../kernel/audit.ts";
 import { Store } from "../store.ts";
 import { NullProvider, OllamaProvider, OpenAICompatProvider } from "../model/providers.ts";
+import { FallbackProvider } from "../model/fallback.ts";
 import { inspectSandboxCapability } from "../security/sandbox.ts";
 
-function makeProvider() {
-  const kind = process.env.LUCKY_PROVIDER ?? "none";
-  const model = process.env.LUCKY_MODEL ?? "qwen2.5:7b";
+function buildSingleProvider(kind: string, model: string) {
   if (kind === "ollama") return new OllamaProvider(process.env.LUCKY_BASE_URL ?? "http://localhost:11434", model);
   if (kind === "openai") return new OpenAICompatProvider(process.env.LUCKY_BASE_URL ?? "http://localhost:8080/v1", model, process.env.LUCKY_API_KEY);
   return new NullProvider();
+}
+
+function makeProvider() {
+  const model = process.env.LUCKY_MODEL ?? "qwen2.5:7b";
+
+  // Cadeia de fallback: LUCKY_FALLBACK_PROVIDERS="ollama,openai"
+  const fallbackChain = process.env.LUCKY_FALLBACK_PROVIDERS ?? "";
+  if (fallbackChain.trim()) {
+    const kinds = fallbackChain.split(",").map((s) => s.trim()).filter(Boolean);
+    if (kinds.length > 0) {
+      const providers = kinds.map((kind) => buildSingleProvider(kind, model));
+      return new FallbackProvider(providers);
+    }
+  }
+
+  // Provedor único (comportamento padrão)
+  const kind = process.env.LUCKY_PROVIDER ?? "none";
+  return buildSingleProvider(kind, model);
 }
 
 // ---------------------------------------------------------------------------
@@ -317,6 +334,16 @@ export function startWebServer(): http.Server {
     console.log(`Lucky Command Center ativo em http://${WEB_HOST}:${WEB_PORT}`);
   });
 
+  server.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code === "EADDRINUSE") {
+      console.warn(`⚠ Porta ${WEB_PORT} já está em uso. O Command Center não iniciará nesta porta.`);
+      console.warn("   Use LUCKY_WEB_PORT=<outra porta> para escolher outra.");
+    } else {
+      console.warn(`⚠ Erro do servidor web: ${err.message}`);
+    }
+    audit.log("web_server_error", "core", err.code ?? err.message);
+  });
+
   return server;
 }
 
@@ -408,6 +435,11 @@ async function handleApi(
       case "evolution": {
         const { handleEvolution } = await import("./api/evolution.ts");
         await handleEvolution(req, res, method);
+        break;
+      }
+      case "notificacoes": {
+        const { handleNotificacoes } = await import("./api/notificacoes.ts");
+        await handleNotificacoes(req, res, method);
         break;
       }
       default:

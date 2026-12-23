@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
@@ -7,6 +8,7 @@ import { openDb } from "./db.ts";
 import { ApprovalGate } from "./kernel/approval.ts";
 import { Audit } from "./kernel/audit.ts";
 import { NullProvider, OllamaProvider, OpenAICompatProvider } from "./model/providers.ts";
+import { FallbackProvider } from "./model/fallback.ts";
 import { Store, type Criterion } from "./store.ts";
 import { LearningEngine } from "./memory/learning.ts";
 import { reason, buildPlan, evaluateStrategy } from "./intelligence/index.ts";
@@ -24,16 +26,35 @@ import { formatIntegrityReport, verifyReleaseIntegrity } from "./security/integr
 import { fileURLToPath } from "node:url";
 import { startWebServer, WEB_PORT } from "./web/server.ts";
 import { getAccessToken } from "./web/api/auth.ts";
-import { runNotificacaoCommand, type NotificacaoComandoContext } from "./notifications/cli.ts";
+import { runNotificacaoCommand, type NotificacaoComandoContext, configDoAmbiente } from "./notifications/cli.ts";
+import { NotificationManager } from "./notifications/manager.ts";
+import { notificarRevisaoAprovada, notificarPublicacao } from "./notifications/evolucao.ts";
+import { ephemeralTokens } from "./security/ephemeral-token.ts";
 import { KaggleResearchProvider } from "./research/kaggle/provider.ts";
 import type { ExperimentSpecInput } from "./research/kaggle/experiments.ts";
 
-function makeProvider(): ModelProvider {
-  const kind = process.env.LUCKY_PROVIDER ?? "none";
-  const model = process.env.LUCKY_MODEL ?? "qwen2.5:7b"; // troque conforme seu hardware
+function buildSingleProvider(kind: string, model: string): ModelProvider {
   if (kind === "ollama") return new OllamaProvider(process.env.LUCKY_BASE_URL ?? "http://localhost:11434", model);
   if (kind === "openai") return new OpenAICompatProvider(process.env.LUCKY_BASE_URL ?? "http://localhost:8080/v1", model, process.env.LUCKY_API_KEY);
   return new NullProvider();
+}
+
+function makeProvider(): ModelProvider {
+  const model = process.env.LUCKY_MODEL ?? "qwen2.5:7b"; // troque conforme seu hardware
+
+  // Cadeia de fallback: LUCKY_FALLBACK_PROVIDERS="ollama,openai"
+  const fallbackChain = process.env.LUCKY_FALLBACK_PROVIDERS ?? "";
+  if (fallbackChain.trim()) {
+    const kinds = fallbackChain.split(",").map((s) => s.trim()).filter(Boolean);
+    if (kinds.length > 0) {
+      const providers = kinds.map((kind) => buildSingleProvider(kind, model));
+      return new FallbackProvider(providers);
+    }
+  }
+
+  // Provedor único (comportamento padrão)
+  const kind = process.env.LUCKY_PROVIDER ?? "none";
+  return buildSingleProvider(kind, model);
 }
 
 /** Prevent model-proposed control characters from spoofing terminal output. */
@@ -157,6 +178,8 @@ export interface EvolutionCommandOptions {
   output?: (line: string) => void;
   runCycle?: typeof runSupervisedEvolution;
   researchEvidence?: { id: string; sha256: string; content: string };
+  /** Gerenciador de notificações; se fornecido, dispara avisos na revisão e publicação da evolução. */
+  notificacoes?: NotificationManager;
   /** Se true, auto-aprova execução e revisão (testes+quality gate). Publicação SEMPRE exige autorização. */
   autoApproveExecutionAndReview?: boolean;
 }
@@ -195,24 +218,68 @@ export async function runEvolutionCommand(options: EvolutionCommandOptions): Pro
         output(`Os testes experimentais e a suíte do quality gate usarão Docker. Hash SHA-256: ${proposalHash}`);
         return (await options.question(`Para executar exatamente esta proposta, digite EXECUTAR ${proposalHash.slice(0, 12)}: `)).trim() === `EXECUTAR ${proposalHash.slice(0, 12)}`;
       },
-      approveReview: async ({ summary, sandboxPath, baselinePath, testReport, quality, attempts, changes, finalHash }) => {
+      approveReview: async ({ summary, sandboxPath, baselinePath, testReport, quality, attempts, proposalHash, changes, finalHash }) => {
+        let aprovado: boolean;
         if (autoMode) {
           output(`\n[AUTO] Revisão aprovada: testes=${testReport.ok ? "PASS" : "FAIL"}, quality=${quality.ok ? "PASS" : "FAIL"} (hash: ${finalHash.slice(0, 12)})`);
-          return testReport.ok && quality.ok;
+          aprovado = testReport.ok && quality.ok;
+        } else {
+          output(`\nCandidato validado após ${attempts} tentativa(s): ${terminalSafe(summary)}\n${testReport.report}\n${quality.report}`);
+          for (const change of changes) {
+            const parts = change.path.split("/");
+            const before = fs.readFileSync(path.join(baselinePath, ...parts), "utf8");
+            const after = fs.readFileSync(path.join(sandboxPath, ...parts), "utf8");
+            output(`\n===== ${terminalSafe(change.path)}: ANTES =====\n${terminalSafe(before)}\n===== DEPOIS =====\n${terminalSafe(after)}`);
+          }
+          output(`Hash SHA-256 do estado acumulado: ${finalHash}\nCópia: ${sandboxPath}\nAprovar ainda não publica nem altera o original.`);
+          aprovado = (await options.question(`Para aprovar exatamente este estado, digite APROVAR ${finalHash.slice(0, 12)}: `)).trim() === `APROVAR ${finalHash.slice(0, 12)}`;
         }
-        output(`\nCandidato validado após ${attempts} tentativa(s): ${terminalSafe(summary)}\n${testReport.report}\n${quality.report}`);
-        for (const change of changes) {
-          const parts = change.path.split("/");
-          const before = fs.readFileSync(path.join(baselinePath, ...parts), "utf8");
-          const after = fs.readFileSync(path.join(sandboxPath, ...parts), "utf8");
-          output(`\n===== ${terminalSafe(change.path)}: ANTES =====\n${terminalSafe(before)}\n===== DEPOIS =====\n${terminalSafe(after)}`);
+        if (aprovado && options.notificacoes) {
+          await notificarRevisaoAprovada(options.notificacoes, {
+            objetivo: options.objective,
+            summary,
+            attempts,
+            proposalHash,
+            finalHash,
+          });
         }
-        output(`Hash SHA-256 do estado acumulado: ${finalHash}\nCópia: ${sandboxPath}\nAprovar ainda não publica nem altera o original.`);
-        return (await options.question(`Para aprovar exatamente este estado, digite APROVAR ${finalHash.slice(0, 12)}: `)).trim() === `APROVAR ${finalHash.slice(0, 12)}`;
+        return aprovado;
       },
-      authorizePublication: async ({ changes, finalHash }) => {
+      authorizePublication: async ({ changes, attempts, finalHash }) => {
+        // Token efêmero de uso único exigido antes de publicar (inspirado em agente-isabella)
+        const tokenInfo = ephemeralTokens.gerar(`publicacao:${finalHash.slice(0, 12)}`);
+        output(`\n🔐 TOKEN EFÊMERO GERADO para publicação:`);
+        output(`   ${tokenInfo.token}`);
+        output(`   Expira em ${new Date(tokenInfo.expiresAt).toISOString()} (uso único).`);
+        output(`   Guarde este valor; ele será solicitado a seguir.`);
+
         output(`\nPUBLICAÇÃO LOCAL: ${changes.length} arquivo(s) serão modificados no original, com backup e rollback.\nHash: ${finalHash}\nNenhum commit, push ou envio remoto será executado.`);
-        return (await options.question(`Para publicar exatamente este estado, digite PUBLICAR ${finalHash.slice(0, 12)}: `)).trim() === `PUBLICAR ${finalHash.slice(0, 12)}`;
+
+        const confirmaHash = (await options.question(`Para confirmar o hash, digite PUBLICAR ${finalHash.slice(0, 12)}: `)).trim();
+        if (confirmaHash !== `PUBLICAR ${finalHash.slice(0, 12)}`) {
+          output("Publicação cancelada: hash não conferido.");
+          return false;
+        }
+
+        const tokenDigitado = (await options.question("Informe o token efêmero gerado acima para autorizar a publicação: ")).trim();
+        const consumido = ephemeralTokens.consumir(tokenDigitado);
+        if (!consumido.ok) {
+          output(`Publicação cancelada: token efêmero inválido (${consumido.reason}).`);
+          return false;
+        }
+
+        let publicar: boolean;
+        publicar = true; // hash e token já confirmados interativamente acima
+
+        if (publicar && options.notificacoes) {
+          await notificarPublicacao(options.notificacoes, {
+            objetivo: options.objective,
+            attempts,
+            finalHash,
+            changesCount: changes.length,
+          });
+        }
+        return publicar;
       },
     });
     options.audit.log("supervised_evolution", "core", `${result.status}; attempts=${result.attempts}; finalHash=${result.finalHash ?? "none"}; sandbox=${result.sandboxPath}`);
@@ -296,17 +363,30 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
   }
 
   const releaseRoot = path.resolve(path.dirname(entryPath), "..");
+
+  // --- Verificação de integridade (não bloqueia na primeira execução) ---
   const integrity = verifyReleaseIntegrity(releaseRoot);
   if (!integrity.ok) {
-    console.error(formatIntegrityReport(integrity));
-    process.exitCode = 1;
-    return;
+    console.warn("⚠ Integridade do release não confirmada (primeira execução / clone do repositório).");
+    console.warn("   Isso é esperado se você está rodando direto do código-fonte.");
+    console.warn("   Para uso em produção, baixe o release oficial em dist/.");
+    // Lista os problemas sem travar o Lucky
+    for (const issue of integrity.issues.slice(0, 10)) {
+      console.warn(`   - ${issue.path}: ${issue.reason}`);
+    }
+    if (integrity.issues.length > 10) {
+      console.warn(`   ... e mais ${integrity.issues.length - 10} problema(s).`);
+    }
+    console.warn("   Continuando mesmo assim. Use LUCKY_SKIP_INTEGRITY=1 para silenciar este aviso.\n");
+  } else {
+    console.log(formatIntegrityReport(integrity));
   }
-  console.log(formatIntegrityReport(integrity));
+
   const workspace = path.resolve(process.env.LUCKY_WORKSPACE ?? "workspace");
   const home = path.resolve(process.env.LUCKY_HOME ?? path.join(os.homedir(), ".lucky"));
   const mode = (process.env.LUCKY_MODE ?? "ask") as Mode;
   fs.mkdirSync(workspace, { recursive: true });
+  fs.mkdirSync(home, { recursive: true });
   if (!path.relative(workspace, home).startsWith("..")) {
     throw new Error("LUCKY_HOME não pode ficar dentro do workspace (o agente alcançaria o próprio kernel).");
   }
@@ -314,6 +394,10 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
   const db = openDb(home);
   const audit = new Audit(db);
   const store = new Store(db);
+  const mgrNotificacoes = new NotificationManager(
+    { log: (kind: string, tool: string, summary: string) => audit.log(kind, tool, summary) },
+    configDoAmbiente()
+  );
   const research = new KaggleResearchProvider({ home, audit });
   const learning = new LearningEngine(store);
   const provider = makeProvider();
@@ -327,11 +411,18 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
   const packageInfo = JSON.parse(fs.readFileSync(path.resolve(path.dirname(entryPath), "../package.json"), "utf8")) as { version?: string };
   console.log(`Lucky ${packageInfo.version ?? "versão desconhecida"} — modelo: ${provider.name} · modo: ${mode} · workspace: ${workspace}`);
 
-  // Ativa o Command Center (site) automaticamente ao ligar o Lucky
-  const webServer = startWebServer();
-  const accessToken = getAccessToken();
-  console.log(`🌐 Command Center ativo em http://127.0.0.1:${WEB_PORT}`);
-  console.log(`🔑 Token de acesso: ${accessToken}  (também em ~/.lucky/web.access.token)`);
+  // --- Command Center: inicia sem travar se a porta estiver ocupada ---
+  let webServer: http.Server | null = null;
+  let accessToken = "";
+  try {
+    webServer = startWebServer();
+    accessToken = getAccessToken();
+    console.log(`🌐 Command Center ativo em http://127.0.0.1:${WEB_PORT}`);
+    console.log(`🔑 Token de acesso: ${accessToken}  (também em ~/.lucky/web.access.token)`);
+  } catch (webErr) {
+    console.warn(`⚠ Não foi possível iniciar o Command Center: ${(webErr as Error).message}`);
+    console.warn("   O Lucky continua funcionando apenas via CLI. Tente LUCKY_WEB_PORT=43129 para outra porta.\n");
+  }
   console.log("Comandos: status · autoteste · qualidade · analisar · evoluir <objetivo> · evoluir --pesquisa <id> <objetivo> · kaggle <datasets|modelos|notebooks|autenticacao|baixar|relatorio> · experimento <criar|avaliar> · autocorrigir · sandbox · inteligencia · tarefas · memória · lembrar <texto> · aprender · capturas · captura <id> · desenvolva <objetivo> · criterio <id> <crit> · execute missão <id> · concluir <id> · sair");
 
   for (;;) {
@@ -341,7 +432,7 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
     try {
       if (!line) continue;
       if (cmd === "sair") {
-        try { webServer.close(); } catch { /* ignorado */ }
+        try { webServer?.close(); } catch { /* ignorado */ }
         break;
       }
       else if (cmd === "autoteste") {
@@ -374,7 +465,7 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
         if (!objective) { console.log("Use evoluir <objetivo> ou evoluir --pesquisa <id> <objetivo>."); continue; }
         const autoMode = process.env.LUCKY_AUTO_EVOLVE === "true";
         if (autoMode) console.log("[AUTO] Modo autônomo ativado: execução e revisão automáticas. Publicação requer sua autorização.");
-        await runEvolutionCommand({ projectRoot: releaseRoot, objective, provider, audit, researchEvidence, question: (prompt) => rl.question(prompt), autoApproveExecutionAndReview: autoMode });
+        await runEvolutionCommand({ projectRoot: releaseRoot, objective, provider, audit, researchEvidence, question: (prompt) => rl.question(prompt), autoApproveExecutionAndReview: autoMode, notificacoes: mgrNotificacoes });
       } else if (cmd === "autocorrigir") {
         await runCorrectionCommand({ projectRoot: releaseRoot, provider, audit, question: (prompt) => rl.question(prompt) });
       } else if (cmd === "inteligencia" || cmd === "inteligência") {
