@@ -138,6 +138,7 @@ export function createPluginManager(
   const eventHandlers = new Map<string, Set<(event: PluginEvent) => void>>();
   const globalPermissions = new Map<string, PluginPermission>();
   const registeredTools = new Map<string, Tool>();
+  const toolOwners = new Map<string, string>(); // nome da ferramenta -> pluginId
   const registeredCommands = new Map<string, { command: PluginCommand; pluginId: string }>();
   const registeredHooks = new Map<PluginHookName, Array<{ pluginId: string; hook: PluginHook }>>();
   const modelProviders = new Map<string, ModelProvider>();
@@ -221,12 +222,15 @@ export function createPluginManager(
   // Registrar
   // ============================================
   const registrar: PluginRegistrar = {
-    registerTool(tool: Tool) {
+    registerTool(tool: Tool, pluginId?: string) {
       if (registeredTools.has(tool.name)) {
         throw new Error(`Ferramenta já registrada: ${tool.name}`);
       }
       registeredTools.set(tool.name, tool);
-      logger.info(`Tool registrada: ${tool.name}`);
+      if (pluginId) {
+        toolOwners.set(tool.name, pluginId);
+      }
+      logger.info(`Tool registrada: ${tool.name}${pluginId ? ` (plugin: ${pluginId})` : ""}`);
     },
     unregisterTool(toolName: string) {
       registeredTools.delete(toolName);
@@ -364,6 +368,28 @@ export function createPluginManager(
       return Array.from(pluginStates.values());
     },
 
+    /**
+     * Retorna cópia das permissões registradas por todos os plugins.
+     * Usado pelo ToolExecutionService para autorização central.
+     */
+    getToolPermissions(): Map<string, PluginPermission> {
+      return new Map(globalPermissions);
+    },
+
+    /**
+     * Retorna o pluginId proprietário de uma ferramenta, ou undefined se for builtin.
+     */
+    getToolOwner(toolName: string): string | undefined {
+      return toolOwners.get(toolName);
+    },
+
+    /**
+     * Retorna cópia de todas as ferramentas registradas.
+     */
+    getRegisteredTools(): Tool[] {
+      return Array.from(registeredTools.values());
+    },
+
     getPluginExports<T = unknown>(pluginId: string): T | undefined {
       const instance = pluginInstances.get(pluginId);
       return instance?.exports as T | undefined;
@@ -489,8 +515,7 @@ export function createPluginManager(
       // Registra ferramentas, comandos, hooks do plugin
       if (pluginModule.tools) {
         for (const tool of pluginModule.tools) {
-          registrar.registerTool(tool);
-          // Track ownership
+          registrar.registerTool(tool, pluginId);
         }
       }
       if (pluginModule.commands) {

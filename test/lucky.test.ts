@@ -7,6 +7,7 @@ import { runAgent, type AgentDeps } from "../src/agent/loop.ts";
 import { openDb } from "../src/db.ts";
 import { ApprovalGate, actionHash } from "../src/kernel/approval.ts";
 import { Audit } from "../src/kernel/audit.ts";
+import { initToolExecutionService } from "../src/kernel/tool-execution.ts";
 import { decideCommand, resolveInside } from "../src/kernel/policy.ts";
 import { Store } from "../src/store.ts";
 import { builtinTools } from "../src/tools/builtin.ts";
@@ -28,9 +29,15 @@ const writeCall = (p: string, content: string): ModelReply =>
 function setup(replies: ModelReply[], mode: Mode, approve: boolean) {
   const workspace = tmp(), home = tmp();
   const audit = new Audit(openDb(home));
+  const gate = new ApprovalGate(async () => approve);
+  const toolExecutionService = initToolExecutionService({ gate, audit, store: undefined as any, workspace, home });
+  for (const tool of builtinTools) {
+    toolExecutionService.registerTool(tool, "lucky-core");
+  }
   const deps: AgentDeps = {
     provider: new Script(replies), tools: builtinTools, workspace, home, mode, audit,
-    gate: new ApprovalGate(async () => approve),
+    gate,
+    toolExecutionService,
   };
   return { deps, workspace, audit };
 }

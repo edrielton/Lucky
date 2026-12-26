@@ -77,17 +77,39 @@ export async function initDashboardCycles() {
     btnRefreshCycles.addEventListener("click", () => loadCycles());
   }
 
-  // Conectar SSE para atualizações em tempo real
-  connectSSE();
-
   // Recarregar ciclos periodicamente (fallback se SSE falhar)
   refreshInterval = setInterval(loadCycles, 30_000);
+}
+
+/**
+ * Manipula eventos SSE recebidos do main.js (conexão SSE unificada).
+ * Exportado para ser chamado pelo main.js.
+ */
+export function handleCycleSSEEvent(type, payload) {
+  switch (type) {
+    case "cycle:created":
+    case "cycle:transitioned":
+    case "cycle:cancelled":
+    case "cycle:approve_publication":
+      loadCycles(); // Recarregar lista
+      addActivity(payload);
+      break;
+    case "evolution:started":
+    case "evolution:completed":
+    case "evolution:failed":
+      loadCycles();
+      break;
+    case "notificacao_enviada":
+      addActivity({ tipo: "notificacao", ...payload });
+      break;
+    default:
+      // Outros eventos são ignorados silenciosamente
+  }
 }
 
 // Limpar intervalo ao sair da página
 window.addEventListener("beforeunload", () => {
   if (refreshInterval) clearInterval(refreshInterval);
-  disconnectSSE();
 });
 
 // ---------------------------------------------------------------------------
@@ -209,62 +231,6 @@ async function stopActiveCycle() {
     showToast("Evolução interrompida.");
   } catch (error) {
     showToast(`Erro ao interromper: ${error.message}`, "error");
-  }
-}
-
-// ---------------------------------------------------------------------------
-// SSE — atualizações em tempo real
-// ---------------------------------------------------------------------------
-
-function connectSSE() {
-  const sse = new EventSource(`/api/v1/events`);
-
-  sse.onopen = () => {
-    updateSystemStatus("conectado");
-  };
-
-  sse.onmessage = (ev) => {
-    try {
-      const msg = JSON.parse(ev.data);
-      handleSSEEvent(msg.type, msg.payload);
-    } catch {
-      // Ignorar mensagens malformadas
-    }
-  };
-
-  sse.onerror = () => {
-    sse.close();
-    updateSystemStatus("desconectado");
-    setTimeout(connectSSE, 5000);
-  };
-
-  window.__luckySSE = sse;
-}
-
-function disconnectSSE() {
-  const sse = window.__luckySSE;
-  if (sse) { sse.close(); window.__luckySSE = null; }
-}
-
-function handleSSEEvent(type, payload) {
-  switch (type) {
-    case "cycle:created":
-    case "cycle:transitioned":
-    case "cycle:cancelled":
-    case "cycle:approve_publication":
-      loadCycles(); // Recarregar lista
-      addActivity(payload);
-      break;
-    case "evolution:started":
-    case "evolution:completed":
-    case "evolution:failed":
-      loadCycles();
-      break;
-    case "notificacao_enviada":
-      addActivity({ tipo: "notificacao", ...payload });
-      break;
-    default:
-      // Outros eventos são ignorados silenciosamente
   }
 }
 
@@ -437,4 +403,4 @@ if (document.readyState === "loading") {
 
 // Exportar para uso global (window) caso necessário
 window.initDashboardCycles = initDashboardCycles;
-window.disconnectSSE = disconnectSSE;
+window.handleCycleSSEEvent = handleCycleSSEEvent;

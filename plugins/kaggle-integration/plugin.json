@@ -1,0 +1,34 @@
+{
+  "name": "kaggle-integration",
+  "version": "1.0.0",
+  "description": "Integração com Kaggle CLI 2.2.6 para pesquisa, datasets, notebooks e competições",
+  "author": "Lucky Team",
+  "license": "MIT",
+  "luckyVersion": ">=0.4.0",
+  "main": "index.ts",
+  "permissions": [
+    { "id": "kaggle.search:datasets", "description": "Pesquisar e listar datasets públicos", "riskLevel": "low" },
+    { "id": "kaggle.search:models", "description": "Pesquisar e listar modelos públicos", "riskLevel": "low" },
+    { "id": "kaggle.search:notebooks", "description": "Pesquisar e listar notebooks públicos", "riskLevel": "low" },
+    { "id": "kaggle.search:competitions", "description": "Consultar competições públicas", "riskLevel": "low" },
+    { "id": "kaggle.download:dataset", "description": "Baixar arquivo de dataset para diretório isolado", "riskLevel": "medium", "requiresApproval": true },
+    { "id": "kaggle.download:update", "description": "Atualizar dataset existente (re-download com force)", "riskLevel": "medium", "requiresApproval": true },
+    { "id": "kaggle.notebook:create", "description": "Criar novo notebook no Kaggle", "riskLevel": "high", "requiresApproval": true },
+    { "id": "kaggle.notebook:version", "description": "Versionar notebook existente (push de nova versão)", "riskLevel": "high", "requiresApproval": true },
+    { "id": "kaggle.notebook:execute", "description": "Executar notebook remotamente no Kaggle", "riskLevel": "high", "requiresApproval": true },
+    { "id": "kaggle.competition:submit", "description": "Enviar submissão a competição (arquivo ou kernel)", "riskLevel": "high", "requiresApproval": true },
+    { "id": "kaggle.monitor:execution", "description": "Monitorar execução e coletar resultados (somente leitura)", "riskLevel": "low" },
+    { "id": "kaggle.credentials:inspect", "description": "Verificar se credenciais Kaggle estão configuradas (sem expor valores)", "riskLevel": "low" }
+  ],
+  "tags": ["kaggle", "datasets", "notebooks", "competitions", "ml"],
+  "defaultConfig": {
+    "enabled": true,
+    "kaggleCliPath": "~/Lucky/.venv-kaggle/bin/kaggle",
+    "quarantineDir": "./plugins/kaggle-integration/quarantine",
+    "maxDownloadBytes": 26214400,
+    "maxCsvBytes": 2097152,
+    "processTimeoutMs": 30000,
+    "maxOutputBytes": 1048576,
+    "maxResults": 20
+  }
+}

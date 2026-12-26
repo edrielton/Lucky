@@ -6,6 +6,7 @@ import { db, audit, store, broadcastEvent, provider, HOME, WORKSPACE } from "../
 import { runAgent } from "../../agent/loop.ts";
 import { builtinTools } from "../../tools/builtin.ts";
 import { ApprovalGate } from "../../kernel/approval.ts";
+import { getToolExecutionService } from "../../kernel/tool-execution.ts";
 import type { Criterion, Status } from "../../store.ts";
 import http from "node:http";
 import { parseJsonBody, sendJson, sendError } from "./_util.ts";
@@ -86,9 +87,10 @@ export async function handleMissions(
         workspace: WORKSPACE,
         home: HOME,
         mode: "ask" as const,
-        gate: new ApprovalGate(async () => true),
+        gate: new ApprovalGate(async () => false),
         audit,
         store,
+        toolExecutionService: getToolExecutionService(),
       };
       const result = await runAgent(deps, m.goal, 12);
       const { verifyCriteria } = await import("../../verify.ts");

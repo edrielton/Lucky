@@ -93,7 +93,7 @@ export interface ReadonlyCoreAPI {
 /** Registrador de extensões do plugin. */
 export interface PluginRegistrar {
   /** Registra uma ferramenta. */
-  registerTool(tool: Tool): void;
+  registerTool(tool: Tool, pluginId?: string): void;
   /** Remove uma ferramenta registrada por este plugin. */
   unregisterTool(toolName: string): void;
   /** Registra um comando CLI. */
@@ -302,6 +302,19 @@ export interface PluginManager {
   configurePlugin(pluginId: string, config: Record<string, unknown>): Promise<void>;
   /** Shutdown graceful de todos os plugins. */
   shutdownAll(): Promise<void>;
+  /**
+   * Retorna cópia das permissões registradas por todos os plugins.
+   * Usado pelo ToolExecutionService para autorização central.
+   */
+  getToolPermissions(): Map<string, PluginPermission>;
+  /**
+   * Retorna o pluginId proprietário de uma ferramenta, ou undefined se for builtin.
+   */
+  getToolOwner(toolName: string): string | undefined;
+  /**
+   * Retorna cópia de todas as ferramentas registradas.
+   */
+  getRegisteredTools(): Tool[];
 }
 
 /** Fábrica de contexto para plugins. */

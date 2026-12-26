@@ -3,251 +3,500 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#050a0e">
+  <meta name="theme-color" content="#050508">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Lucky CC">
-  <meta name="mobile-web-app-capable" content="yes">
-  <title>Lucky Command Center — Central de Comando IA</title>
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="apple-touch-icon" href="assets/favicon.svg">
+  <title>Lucky — Agente de Autodesenvolvimento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=VT+323&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/favicon.svg">
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- Aplicação principal -->
-  <div id="app" class="app">
-    <!-- Sidebar -->
-    <nav class="sidebar glass" id="sidebar" role="navigation" aria-label="Módulos do Command Center">
-      <div class="sidebar-brand">
-        <div class="lucky-logo" aria-hidden="true">LUCKY</div>
-        <div class="brand-text">Command Center</div>
-      </div>
-      <div class="sidebar-divider">Módulos</div>
-      <ul class="sidebar-nav">
-        <li><a href="#dashboard" class="nav-item active" data-view="dashboard" aria-current="page"><span class="nav-icon" aria-hidden="true">●</span><span class="nav-label">Dashboard</span></a></li>
-        <li><a href="#intelligence" class="nav-item" data-view="intelligence"><span class="nav-icon" aria-hidden="true">⌘</span><span class="nav-label">Intelligence Center</span></a></li>
-        <li><a href="#evolution" class="nav-item" data-view="evolution"><span class="nav-icon" aria-hidden="true">∆</span><span class="nav-label">Evolution Center</span></a></li>
-        <li><a href="#security" class="nav-item" data-view="security"><span class="nav-icon" aria-hidden="true">🛡</span><span class="nav-label">Security Center</span></a></li>
-        <li><a href="#tasks" class="nav-item" data-view="tasks"><span class="nav-icon" aria-hidden="true">✓</span><span class="nav-label">Task Center</span></a></li>
-        <li><a href="#monitoring" class="nav-item" data-view="monitoring"><span class="nav-icon" aria-hidden="true">▢</span><span class="nav-label">System Monitoring</span></a></li>
-        <li><a href="#terminal" class="nav-item" data-view="terminal"><span class="nav-icon" aria-hidden="true">_</span><span class="nav-label">Terminal e Logs</span></a></li>
-        <li><a href="#settings" class="nav-item" data-view="settings"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Settings</span></a></li>
-      </ul>
-      <div class="sidebar-divider mt-auto">Sistema</div>
-      <div class="sidebar-user glass-input mt-auto">
-        <div class="user-avatar">L</div>
-        <div class="user-info">
-          <div class="user-name">Operador</div>
-          <div class="user-status"><span class="status-dot"></span> Conectado</div>
-        </div>
-      </div>
-    </nav>
+  <!-- Acesso direto para teclado -->
+  <a href="#main" class="skip-link">Pular para o conteúdo principal</a>
 
-    <!-- Conteúdo principal -->
-    <main class="main-content" id="main-content" role="main" aria-label="Conteúdo principal">
-      <!-- Link de pular para conteúdo (acessibilidade teclado) -->
-      <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
-      <!-- Topbar -->
-      <header class="topbar glass">
-        <div class="topbar-left">
-          <button id="menu-toggle" class="btn-icon" type="button" aria-label="Abrir menu" aria-expanded="false">☰</button>
-          <h1 id="page-title">Dashboard</h1>
+  <!-- ========================================================================
+       SHELL DA APLICAÇÃO
+       ======================================================================== -->
+  <div class="shell" id="app">
+    
+    <!-- ---------------------------------------------------------------
+         SIDEBAR — Navegação principal
+         --------------------------------------------------------------- -->
+    <aside class="sidebar" id="sidebar" aria-label="Módulos do Lucky">
+      <div class="sidebar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="30" height="30" x="1" y="1" rx="6" stroke="url(#brand-gradient)" stroke-width="2"/>
+            <defs>
+              <linearGradient id="brand-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#F59E0B"/>
+                <stop offset="100%" stop-color="#06B6D4"/>
+              </linearGradient>
+            </defs>
+            <path d="M8 16L14 22L24 8" stroke="#050508" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
         </div>
-        <div class="topbar-right">
-          <div class="system-status glass-input" id="system-status">
-            <span class="status-dot" aria-label="Status do sistema: conectando" aria-live="polite"></span>
-            <span id="status-text">Conectando...</span>
+        <div class="brand-text">
+          <span class="brand-name">Lucky</span>
+          <span class="brand-sub">Agente Autônomo</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" role="navigation">
+        <div class="nav-section">
+          <span class="nav-section-label">Comando</span>
+          <a href="#dashboard" class="nav-item active" data-view="dashboard" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">⬢</span>
+            <span class="nav-label">Dashboard</span>
+          </a>
+          <a href="#agent" class="nav-item" data-view="agent">
+            <span class="nav-icon" aria-hidden="true">🧠</span>
+            <span class="nav-label">Agente Autônomo</span>
+          </a>
+          <a href="#langgraph" class="nav-item" data-view="langgraph">
+            <span class="nav-icon" aria-hidden="true">🕸️</span>
+            <span class="nav-label">LangGraph Fluxos</span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <span class="nav-section-label">Sistema</span>
+          <a href="#evolution" class="nav-item" data-view="evolution">
+            <span class="nav-icon" aria-hidden="true">🔄</span>
+            <span class="nav-label">Evolution Center</span>
+          </a>
+          <a href="#security" class="nav-item" data-view="security">
+            <span class="nav-icon" aria-hidden="true">🛡️</span>
+            <span class="nav-label">Security Center</span>
+          </a>
+          <a href="#tasks" class="nav-item" data-view="tasks">
+            <span class="nav-icon" aria-hidden="true">✅</span>
+            <span class="nav-label">Task Center</span>
+          </a>
+          <a href="#monitoring" class="nav-item" data-view="monitoring">
+            <span class="nav-icon" aria-hidden="true">📊</span>
+            <span class="nav-label">System Monitoring</span>
+          </a>
+          <a href="#terminal" class="nav-item" data-view="terminal">
+            <span class="nav-icon" aria-hidden="true">_</span>
+            <span class="nav-label">Terminal e Logs</span>
+          </a>
+          <a href="#settings" class="nav-item" data-view="settings">
+            <span class="nav-icon" aria-hidden="true">⚙</span>
+            <span class="nav-label">Settings</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-chip">
+          <div class="user-avatar" aria-hidden="true">L</div>
+          <div class="user-info">
+            <div class="user-name">Operador</div>
+            <div class="user-status"><span class="status-dot"></span> Conectado</div>
           </div>
-          <div id="user-clock" class="clock">--:--:--</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ---------------------------------------------------------------
+         CONTEÚDO PRINCIPAL
+         --------------------------------------------------------------- -->
+    <main class="main-content" id="main" role="main" aria-label="Conteúdo principal">
+      <header class="topbar" id="topbar">
+        <button class="btn-menu" id="btn-menu" aria-label="Abrir menu" aria-expanded="false">
+          <span class="bar"></span>
+          <span class="bar"></span>
+          <span class="bar"></span>
+        </button>
+        <h1 class="page-title" id="page-title">Dashboard</h1>
+        <div class="topbar-right">
+          <div class="system-pill glass">
+            <span class="pill-dot"></span>
+            <span class="pill-text" id="system-text">Sistema online</span>
+          </div>
+          <div class="clock" id="clock">--:--:--</div>
         </div>
       </header>
 
-      <!-- Views -->
-      <section id="view-dashboard" class="view active">
-        <div class="grid grid-dashboard">
-          <!-- Cards de resumo -->
-          <div class="card glass col-span-2" id="dashboard-summary">
-            <div class="card-header"><span class="badge badge-cyan">Estado do Sistema</span><span class="card-subtitle">Lucky v<span id="ver-display">0.0.0</span></span></div>
-            <div class="summary-grid">
-              <div class="stat-item"><div class="stat-value" id="stat-mode">—</div><div class="stat-label">Modo</div></div>
-              <div class="stat-item"><div class="stat-value" id="stat-provider">—</div><div class="stat-label">Provedor de IA</div></div>
-              <div class="stat-item"><div class="stat-value" id="stat-audit">—</div><div class="stat-label">Registros de Auditoria</div></div>
-              <div class="stat-item"><div class="stat-value" id="stat-missions">—</div><div class="stat-label">Missões</div></div>
-            </div>
-          </div>
+      <!-- ====================================================================
+           VIEWS
+           ==================================================================== -->
 
-          <!-- Inteligência (área central) -->
-          <div class="card glass col-span-2" id="dashboard-intelligence">
-            <div class="card-header"><span class="badge badge-cyan">Núcleo de Inteligência</span><span class="card-subtitle">Estado em tempo real</span></div>
-            <div class="intelligence-core" id="intelligence-core">
-              <div class="core-ring" id="core-ring"></div>
-              <div class="core-pulse" id="core-pulse"></div>
-              <div class="core-label" id="core-label">Inicializando...</div>
-            </div>
-            <div class="intelligence-details" id="intelligence-details">
-              <div class="detail-row"><span class="detail-key">Conexão</span><span class="detail-value" id="detail-connection">—</span></div>
-              <div class="detail-row"><span class="detail-key">Latência</span><span class="detail-value" id="detail-latency">—</span></div>
-              <div class="detail-row"><span class="detail-key">Modelo</span><span class="detail-value" id="detail-model">—</span></div>
-            </div>
-          </div>
-
-          <!-- Atividades recentes -->
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Atividades Recentes</span></div>
-            <div class="activity-list" id="activity-list">
-              <div class="activity-empty">Nenhuma atividade registrada.</div>
-            </div>
-          </div>
-
-          <!-- Tarefas em execução -->
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Tarefas em Execução</span></div>
-            <div class="task-list" id="task-list">
-              <div class="task-empty">Nenhuma tarefa ativa.</div>
-            </div>
-          </div>
-
-          <!-- Aprovações pendentes -->
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-amber">Aprovações Pendentes</span></div>
-            <div class="approval-list" id="approval-list">
-              <div class="approval-empty">Nenhuma aprovação pendente.</div>
-            </div>
-          </div>
-
-          <!-- Saúde dos serviços -->
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Saúde dos Serviços</span></div>
-            <div class="health-list" id="health-list">
-              <div class="health-item"><span class="health-name">Banco de dados</span><span class="health-status ok">OK</span></div>
-              <div class="health-item"><span class="health-name">Auditoria</span><span class="health-status ok">OK</span></div>
-              <div class="health-item"><span class="health-name">Sandbox</span><span class="health-status" id="health-sandbox">—</span></div>
-              <div class="health-item"><span class="health-name">Provedor de IA</span><span class="health-status" id="health-provider">—</span></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Intelligence Center -->
-      <section id="view-intelligence" class="view hidden">
+      <!-- ---------------------------------------------------------------
+           DASHBOARD
+           --------------------------------------------------------------- -->
+      <section id="view-dashboard" class="view active" aria-label="Dashboard">
         <div class="page-header">
-          <h2>Intelligence Center</h2>
-          <p>Modelo de IA conectado, provedor, consumo de tokens, latência e histórico.</p>
+          <h2>Centro de Comando</h2>
+          <p>Estado do sistema, saúde dos serviços e atividades recentes do agente Lucky.</p>
         </div>
-        <div class="grid grid-2">
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Provedor de IA</span></div>
-            <div class="provider-card">
-              <div class="provider-name" id="intel-provider-name">—</div>
-              <div class="provider-type" id="intel-provider-type">—</div>
-              <div class="provider-status" id="intel-provider-status">—</div>
-              <div class="provider-actions">
-                <button id="btn-refresh-provider" class="btn-outline">Atualizar</button>
-                <button id="btn-test-model" class="btn-primary">Testar Conexão</button>
+
+        <!-- Métricas principais -->
+        <div class="grid grid-stats">
+          <div class="stat-card glass">
+            <div class="stat-header">
+              <span class="stat-label">Versão</span>
+              <span class="stat-badge">v0.4.0</span>
+            </div>
+            <div class="stat-value" id="stat-version">—</div>
+            <div class="stat-desc">Lucky Command Center</div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-header">
+              <span class="stat-label">Modo</span>
+              <span class="stat-badge" id="stat-mode-badge">—</span>
+            </div>
+            <div class="stat-value" id="stat-mode">—</div>
+            <div class="stat-desc">Operação do agente</div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-header">
+              <span class="stat-label">Provedor IA</span>
+              <span class="stat-badge" id="stat-provider-badge">—</span>
+            </div>
+            <div class="stat-value" id="stat-provider">—</div>
+            <div class="stat-desc">Modelo de linguagem</div>
+          </div>
+          <div class="stat-card glass">
+            <div class="stat-header">
+              <span class="stat-label">Auditoria</span>
+              <span class="stat-badge stat-ok">OK</span>
+            </div>
+            <div class="stat-value" id="stat-audit">—</div>
+            <div class="stat-desc">Registros de cadeia</div>
+          </div>
+        </div>
+
+        <!-- Linha dupla: Gráfico + Ciclos -->
+        <div class="grid grid-dashboard">
+          <div class="chart-card glass col-span-2">
+            <div class="card-header">
+              <span class="card-title">Atividade do Agente</span>
+              <span class="card-subtitle">Últimas 24h · eventos por hora</span>
+            </div>
+            <canvas id="activity-chart" height="200"></canvas>
+          </div>
+
+          <div class="cycles-card glass col-span-1">
+            <div class="card-header">
+              <span class="card-title">Ciclos Recentes</span>
+              <a href="#evolution" class="card-link">Ver todos →</a>
+            </div>
+            <div class="list-soft" id="cycles-list">
+              <div class="list-empty">Nenhum ciclo registrado.</div>
+            </div>
+          </div>
+
+          <div class="approvals-card glass col-span-1">
+            <div class="card-header">
+              <span class="card-title">Aprovações Pendentes</span>
+              <span class="count-badge" id="approvals-count">0</span>
+            </div>
+            <div class="list-soft" id="approvals-list">
+              <div class="list-empty">Nenhuma aprovação pendente.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Atividades e saúde -->
+        <div class="grid grid-dashboard">
+          <div class="activity-card glass col-span-2">
+            <div class="card-header">
+              <span class="card-title">Atividade em Tempo Real</span>
+              <div class="card-actions">
+                <button class="btn-icon" id="btn-refresh-activity" aria-label="Atualizar atividade">↻</button>
+              </div>
+            </div>
+            <div class="list-soft" id="activity-list">
+              <div class="list-empty">Conectando ao sistema…</div>
+            </div>
+          </div>
+
+          <div class="health-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Saúde dos Serviços</span></div>
+            <div class="health-list" id="health-list">
+              <div class="health-item">
+                <span class="health-name">Banco de dados</span>
+                <span class="health-pill health-ok">OK</span>
+              </div>
+              <div class="health-item">
+                <span class="health-name">Auditoria</span>
+                <span class="health-pill health-ok">OK</span>
+              </div>
+              <div class="health-item">
+                <span class="health-name">Sandbox</span>
+                <span class="health-pill health-warn" id="health-sandbox">—</span>
+              </div>
+              <div class="health-item">
+                <span class="health-name">Provedor IA</span>
+                <span class="health-pill health-warn" id="health-provider">—</span>
               </div>
             </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Latência e Consumo</span></div>
-            <div class="metric-row"><span class="metric-label">Última latência</span><span class="metric-value" id="intel-latency">— ms</span></div>
-            <div class="metric-row"><span class="metric-label">Interações</span><span class="metric-value" id="intel-interactions">—</span></div>
-            <div class="metric-row"><span class="metric-label">Status</span><span class="metric-value" id="intel-status">—</span></div>
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------------------
+           AGENTE AUTÔNOMO
+           --------------------------------------------------------------- -->
+      <section id="view-agent" class="view hidden" aria-label="Agente Autônomo">
+        <div class="page-header">
+          <h2>Agente Autônomo</h2>
+          <p>Execute objetivos com planejamento hierárquico, auto-reflexão e aprendizado contínuo.</p>
+        </div>
+
+        <div class="grid grid-agent">
+          <div class="agent-control glass col-span-1">
+            <div class="card-header">
+              <span class="card-title">Executar Objetivo</span>
+            </div>
+            <div class="control-form">
+              <label class="field-label" for="agent-goal">O que o agente deve fazer?</label>
+              <input type="text" id="agent-goal" placeholder="Ex: analisar a estrutura do projeto e listar arquivos modificados">
+              <div class="field-row">
+                <label class="field-label" for="agent-steps">Passos máximos</label>
+                <input type="number" id="agent-steps" value="20" min="5" max="100" class="field-input">
+              </div>
+              <button class="btn-primary btn-full" id="btn-agent-run">Iniciar Agente Autônomo</button>
+              <button class="btn-outline btn-full" id="btn-agent-status" style="margin-top:8px;">Verificar Status</button>
+            </div>
+          </div>
+
+          <div class="agent-status-panel glass col-span-1">
+            <div class="card-header"><span class="card-title">Estado do Agente</span></div>
+            <div class="status-grid">
+              <div class="stat-mini">
+                <span class="mini-label">Estado</span>
+                <span class="mini-value" id="agent-state">Parado</span>
+              </div>
+              <div class="stat-mini">
+                <span class="mini-label">Objetivo</span>
+                <span class="mini-value" id="agent-goal-display">—</span>
+              </div>
+              <div class="stat-mini">
+                <span class="mini-label">Passos</span>
+                <span class="mini-value" id="agent-steps">—</span>
+              </div>
+              <div class="stat-mini">
+                <span class="mini-label">Ferramentas</span>
+                <span class="mini-value" id="agent-tool-calls">—</span>
+              </div>
+              <div class="stat-mini">
+                <span class="mini-label">Negadas</span>
+                <span class="mini-value" id="agent-denied">—</span>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="card glass full-width">
-          <div class="card-header"><span class="badge badge-cyan">Histórico de Interações</span></div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Horário</th><th>Tipo</th><th>Ferramenta</th><th>Resumo</th></tr></thead>
-              <tbody id="intel-interactions-body"></tbody>
-            </table>
+
+        <div class="agent-results glass full-width">
+          <div class="card-header"><span class="card-title">Resultado e Reflexões</span></div>
+          <div class="grid grid-results">
+            <div class="result-column col-span-1">
+              <div class="result-section">
+                <h3>Sub-tarefas Planejadas</h3>
+                <div class="list-soft" id="agent-subtasks">
+                  <div class="list-empty">Execute um objetivo para ver o planejamento.</div>
+                </div>
+              </div>
+            </div>
+            <div class="result-column col-span-1">
+              <div class="result-section">
+                <h3>Auto-Reflexão</h3>
+                <div class="list-soft" id="agent-reflections">
+                  <div class="list-empty">Nenhuma reflexão registrada.</div>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="card glass full-width">
-          <div class="card-header"><span class="badge badge-cyan">Chat com o Modelo</span></div>
-          <div class="chat-box glass-input" id="chat-box">
-            <div class="chat-messages" id="chat-messages"></div>
-            <div class="chat-input-wrap">
-              <input type="text" id="chat-input" placeholder="Digite sua mensagem...">
-              <button id="chat-send" class="btn-primary">Enviar</button>
+          <div class="result-final">
+            <h3>Resultado Final</h3>
+            <div class="result-box" id="agent-result-final">
+              <div class="result-empty">Execute um objetivo para ver o resultado.</div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Evolution Center -->
-      <section id="view-evolution" class="view hidden">
+      <!-- ---------------------------------------------------------------
+           LANGRAPH FLUXOS
+           --------------------------------------------------------------- -->
+      <section id="view-langgraph" class="view hidden" aria-label="LangGraph Fluxos">
+        <div class="page-header">
+          <h2>LangGraph — Fluxos de Agente</h2>
+          <p>Fluxos baseados em grafos (planejamento, execução, reflexão, memória) em paralelo ao State Machine nativo.</p>
+        </div>
+
+        <div class="grid grid-langgraph">
+          <div class="langgraph-control glass col-span-1">
+            <div class="card-header"><span class="card-title">Executar Fluxo</span></div>
+            <div class="control-form">
+              <label class="field-label" for="langgraph-goal">Objetivo do fluxo</label>
+              <input type="text" id="langgraph-goal" placeholder="Ex: gerar um relatório de estrutura do projeto">
+              <div class="field-row">
+                <label class="field-label" for="langgraph-steps">Passos máximos</label>
+                <input type="number" id="langgraph-steps" value="20" min="5" max="100" class="field-input">
+              </div>
+              <button class="btn-primary btn-full" id="btn-langgraph-run">Executar Fluxo LangGraph</button>
+              <div class="field-row" style="margin-top:12px;">
+                <label class="field-label" for="langgraph-cycle-id">ID do Ciclo (opcional)</label>
+                <input type="text" id="langgraph-cycle-id" placeholder="cycle-existente-123" class="field-input">
+              </div>
+            </div>
+          </div>
+
+          <div class="langgraph-status-panel glass col-span-1">
+            <div class="card-header"><span class="card-title">Status da Execução</span></div>
+            <div class="status-grid">
+              <div class="stat-mini">
+                <span class="mini-label">Estado</span>
+                <span class="mini-value" id="langgraph-state">Parado</span>
+              </div>
+              <div class="stat-mini">
+                <span class="mini-label">Passos</span>
+                <span class="mini-value" id="langgraph-steps">—</span>
+              </div>
+              <div class="stat-mini">
+                <span class="mini-label">Ferramentas</span>
+                <span class="mini-value" id="langgraph-tool-calls">—</span>
+              </div>
+              <div class="stat-mini">
+                <span class="mini-label">Negadas</span>
+                <span class="mini-value" id="langgraph-denied">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="langgraph-runs glass full-width">
+          <div class="card-header">
+            <span class="card-title">Execuções Ativas</span>
+          </div>
+          <div class="table-wrap" style="max-height:200px;overflow:auto;">
+            <table class="data-table">
+              <thead><tr><th>#</th><th>ID da Execução</th><th>Objetivo</th><th>Estado</th><th>Iniciado em</th></tr></thead>
+              <tbody id="langgraph-runs-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="langgraph-history glass full-width">
+          <div class="card-header">
+            <span class="card-title">Histórico de Nós Executados</span>
+          </div>
+          <div class="table-wrap" style="max-height:300px;overflow:auto;">
+            <table class="data-table">
+              <thead><tr><th>#</th><th>Nó</th><th>Timestamp</th></tr></thead>
+              <tbody id="langgraph-history-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="langgraph-result glass full-width">
+          <div class="card-header"><span class="card-title">Resultado</span></div>
+          <div class="result-box" id="langgraph-result-box">
+            <div class="result-empty">Execute um fluxo para ver o resultado.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------------------------------------------------------------
+           EVOLUTION CENTER
+           --------------------------------------------------------------- -->
+      <section id="view-evolution" class="view hidden" aria-label="Evolution Center">
         <div class="page-header">
           <h2>Evolution Center</h2>
           <p>Autodesenvolvimento supervisionado. Nenhuma alteração é publicada sem autorização explícita.</p>
         </div>
-        <div class="grid grid-2">
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Ciclos de Evolução</span></div>
-            <div class="table-wrap" style="max-height:300px;overflow:auto;">
+
+        <div class="grid grid-evolution">
+          <div class="evolution-cycles glass col-span-1">
+            <div class="card-header"><span class="card-title">Ciclos de Evolução</span></div>
+            <div class="table-wrap">
               <table class="data-table">
                 <thead><tr><th>ID</th><th>Tipo</th><th>Estado</th><th>Objetivo</th><th>Criado</th></tr></thead>
                 <tbody id="evolution-cycles-body"></tbody>
               </table>
             </div>
             <div class="evolution-actions" style="margin-top:12px;">
-              <button id="btn-new-evolution" class="btn-primary full-width">Nova Evolução</button>
-              <button id="btn-new-correction" class="btn-outline full-width">Autocorreção</button>
+              <button class="btn-outline btn-full" id="btn-new-evolution">Nova Evolução</button>
+              <button class="btn-outline btn-full" id="btn-new-correction">Autocorreção</button>
             </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Status do Ciclo Ativo</span></div>
+
+          <div class="evolution-active glass col-span-1">
+            <div class="card-header"><span class="card-title">Ciclo Ativo</span></div>
             <div class="evolution-status" id="evolution-status">
-              <div class="status-empty">Nenhum ciclo em execução.</div>
+              <div class="list-empty">Nenhum ciclo em execução.</div>
             </div>
             <div class="evolution-controls" style="margin-top:16px;">
-              <button id="btn-stop-evolution" class="btn-danger full-width">Interromper Operação</button>
+              <button class="btn-danger btn-full" id="btn-stop-evolution">Interromper Operação</button>
             </div>
           </div>
-        </div>
-        <div class="card glass full-width">
-          <div class="card-header"><span class="badge badge-cyan">Fluxo de Aprovação</span></div>
-          <div class="approval-flow">
-            <div class="flow-step"><span class="flow-badge">1</span><span>Inspeção de código</span></div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step"><span class="flow-badge">2</span><span>Proposta de melhoria</span></div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step"><span class="flow-badge">3</span><span>Cópia isolada (sandbox)</span></div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step"><span class="flow-badge">4</span><span>Testes e quality gate</span></div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step"><span class="flow-badge">5</span><span>Auditoria de segurança</span></div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step"><span class="flow-badge">6</span><span>Revisão humana</span></div>
-            <div class="flow-arrow">→</div>
-            <div class="flow-step"><span class="flow-badge">7</span><span>Publicação controlada</span></div>
-          </div>
-          <div class="approval-rules">
-            <p><strong>Regras obrigatórias:</strong> nenhuma alteração é publicada no sistema principal sem autorização explícita. Testes não executados não são aprovados.</p>
-            <div class="approval-actions">
-              <button id="btn-approve-evolution" class="btn-success">Aprovar Revisão</button>
-              <button id="btn-reject-evolution" class="btn-danger">Rejeitar</button>
+
+          <div class="evolution-flow glass full-width">
+            <div class="card-header"><span class="card-title">Fluxo de Aprovação</span></div>
+            <div class="flow-diagram">
+              <div class="flow-step"><span class="flow-badge">1</span><span>Inspeção de código</span></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-step"><span class="flow-badge">2</span><span>Proposta de melhoria</span></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-step"><span class="flow-badge">3</span><span>Cópia isolada (sandbox)</span></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-step"><span class="flow-badge">4</span><span>Testes e quality gate</span></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-step"><span class="flow-badge">5</span><span>Auditoria de segurança</span></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-step"><span class="flow-badge">6</span><span>Revisão humana</span></div>
+              <div class="flow-arrow">→</div>
+              <div class="flow-step"><span class="flow-badge">7</span><span>Publicação controlada</span></div>
+            </div>
+            <div class="approval-rules">
+              <p><strong>Regras obrigatórias:</strong> nenhuma alteração é publicada no sistema principal sem autorização explícita. Testes não executados não são aprovados.</p>
+              <div class="approval-actions">
+                <button class="btn-success btn-full" id="btn-approve-evolution">Aprovar Revisão</button>
+                <button class="btn-danger btn-full" id="btn-reject-evolution">Rejeitar</button>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Security Center -->
-      <section id="view-security" class="view hidden">
+      <!-- ---------------------------------------------------------------
+           SECURITY CENTER
+           --------------------------------------------------------------- -->
+      <section id="view-security" class="view hidden" aria-label="Security Center">
         <div class="page-header">
           <h2>Security Center</h2>
           <p>Identidade protegida, controle de permissões, auditoria e monitoramento de operações críticas.</p>
         </div>
-        <div class="grid grid-3">
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Sandbox</span></div>
-            <div class="security-item"><span class="security-label">Disponível</span><span class="security-value" id="sec-sandbox-available">—</span></div>
-            <div class="security-item"><span class="security-label">Backend</span><span class="security-value" id="sec-sandbox-backend">—</span></div>
-            <div class="security-item"><span class="security-label">Imagem</span><span class="security-value" id="sec-sandbox-image">—</span></div>
+
+        <div class="grid grid-security">
+          <div class="security-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Sandbox</span></div>
+            <div class="security-grid">
+              <div class="sec-item">
+                <span class="sec-label">Disponível</span>
+                <span class="sec-value" id="sec-sandbox-available">—</span>
+              </div>
+              <div class="sec-item">
+                <span class="sec-label">Backend</span>
+                <span class="sec-value" id="sec-sandbox-backend">—</span>
+              </div>
+              <div class="sec-item">
+                <span class="sec-label">Imagem</span>
+                <span class="sec-value" id="sec-sandbox-image">—</span>
+              </div>
+            </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Políticas de Execução</span></div>
+
+          <div class="security-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Políticas de Execução</span></div>
             <div class="policy-list">
               <div class="policy-item"><span class="policy-name">Allowlist de comandos</span><span class="policy-ok">Ativa</span></div>
               <div class="policy-item"><span class="policy-name">Execução em shell</span><span class="policy-ok">Desativada</span></div>
@@ -257,122 +506,141 @@
               <div class="policy-item"><span class="policy-name">Publicação requer aprovação</span><span class="policy-ok">Obrigatório</span></div>
             </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Integridade do Release</span></div>
-            <div class="security-item"><span class="security-label">Status</span><span class="security-value" id="sec-integrity-status">—</span></div>
-            <div class="security-item"><span class="security-label">Arquivos verificados</span><span class="security-value" id="sec-integrity-checked">—</span></div>
-            <div class="security-item"><span class="security-label">Problemas</span><span class="security-value" id="sec-integrity-issues">—</span></div>
+
+          <div class="security-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Integridade do Release</span></div>
+            <div class="security-grid">
+              <div class="sec-item">
+                <span class="sec-label">Status</span>
+                <span class="sec-value" id="sec-integrity-status">—</span>
+              </div>
+              <div class="sec-item">
+                <span class="sec-label">Arquivos verificados</span>
+                <span class="sec-value" id="sec-integrity-checked">—</span>
+              </div>
+              <div class="sec-item">
+                <span class="sec-label">Problemas</span>
+                <span class="sec-value" id="sec-integrity-issues">—</span>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="card glass full-width">
-          <div class="card-header"><span class="badge badge-cyan">Histórico de Acesso</span></div>
-          <div class="table-wrap">
+
+        <div class="security-logs glass full-width">
+          <div class="card-header"><span class="card-title">Histórico de Acesso</span></div>
+          <div class="table-wrap" style="max-height:300px;overflow:auto;">
             <table class="data-table">
               <thead><tr><th>Horário</th><th>Tipo</th><th>Ferramenta</th><th>Resumo</th></tr></thead>
               <tbody id="sec-access-body"></tbody>
             </table>
           </div>
         </div>
-        <div class="card glass full-width">
-          <div class="card-header"><span class="badge badge-cyan">Operações Críticas</span></div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>Horário</th><th>Operação</th><th>Tipo</th><th>Resumo</th></tr></thead>
-              <tbody id="sec-critical-body"></tbody>
-            </table>
-          </div>
-        </div>
       </section>
 
-      <!-- Task Center -->
-      <section id="view-tasks" class="view hidden">
+      <!-- ---------------------------------------------------------------
+           TASK CENTER
+           --------------------------------------------------------------- -->
+      <section id="view-tasks" class="view hidden" aria-label="Task Center">
         <div class="page-header">
           <h2>Task Center</h2>
-          <p>Gerenciamento de tarefas e processos do Lucky.</p>
+          <p>Gerenciamento de tarefas e missões do Lucky.</p>
         </div>
-        <div class="grid grid-2">
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Estatísticas</span></div>
-            <div class="task-stats" id="task-stats">
-              <div class="stat-item"><div class="stat-value" id="ts-total">0</div><div class="stat-label">Total</div></div>
-              <div class="stat-item"><div class="stat-value" id="ts-pending">0</div><div class="stat-label">Pendentes</div></div>
-              <div class="stat-item"><div class="stat-value" id="ts-running">0</div><div class="stat-label">Execução</div></div>
-              <div class="stat-item"><div class="stat-value" id="ts-completed">0</div><div class="stat-label">Concluídas</div></div>
-              <div class="stat-item"><div class="stat-value" id="ts-failed">0</div><div class="stat-label">Falhas</div></div>
+
+        <div class="grid grid-tasks">
+          <div class="task-stats glass col-span-1">
+            <div class="card-header"><span class="card-title">Estatísticas</span></div>
+            <div class="stats-grid">
+              <div class="stat-mini"><span class="mini-label">Total</span><span class="mini-value" id="ts-total">0</span></div>
+              <div class="stat-mini"><span class="mini-label">Pendentes</span><span class="mini-value" id="ts-pending">0</span></div>
+              <div class="stat-mini"><span class="mini-label">Execução</span><span class="mini-value" id="ts-running">0</span></div>
+              <div class="stat-mini"><span class="mini-label">Concluídas</span><span class="mini-value" id="ts-completed">0</span></div>
+              <div class="stat-mini"><span class="mini-label">Falhas</span><span class="mini-value" id="ts-failed">0</span></div>
             </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Nova Tarefa</span></div>
-            <div class="task-form glass-input">
-              <label class="setting-label" for="new-task-goal">Objetivo da tarefa</label>
+
+          <div class="task-create glass col-span-1">
+            <div class="card-header"><span class="card-title">Nova Tarefa</span></div>
+            <div class="control-form">
+              <label class="field-label" for="new-task-goal">Objetivo da tarefa</label>
               <input type="text" id="new-task-goal" placeholder="Objetivo da tarefa">
-              <button id="btn-create-task" class="btn-primary">Criar</button>
+              <button class="btn-primary btn-full" id="btn-create-task">Criar</button>
             </div>
           </div>
-        </div>
-        <div class="card glass full-width">
-          <div class="card-header"><span class="badge badge-cyan">Tarefas</span></div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead><tr><th>ID</th><th>Objetivo</th><th>Status</th><th>Critérios</th><th>Criado</th><th>Ações</th></tr></thead>
-              <tbody id="tasks-body"></tbody>
-            </table>
+
+          <div class="task-list glass full-width">
+            <div class="card-header"><span class="card-title">Tarefas</span></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>ID</th><th>Objetivo</th><th>Status</th><th>Critérios</th><th>Criado</th><th>Ações</th></tr></thead>
+                <tbody id="tasks-body"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- System Monitoring -->
-      <section id="view-monitoring" class="view hidden">
+      <!-- ---------------------------------------------------------------
+           MONITORING
+           --------------------------------------------------------------- -->
+      <section id="view-monitoring" class="view hidden" aria-label="System Monitoring">
         <div class="page-header">
           <h2>System Monitoring</h2>
-          <p>CPU, RAM, armazenamento, rede, latência e disponibilidade dos serviços.</p>
+          <p>CPU, RAM, armazenamento, rede e disponibilidade dos serviços em tempo real.</p>
         </div>
-        <div class="grid grid-2">
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">CPU</span></div>
+
+        <div class="grid grid-monitoring">
+          <div class="monitor-card glass col-span-1">
+            <div class="card-header"><span class="card-title">CPU</span></div>
             <div class="monitor-gauge">
               <div class="gauge-value" id="mon-cpu">— %</div>
               <div class="gauge-bar"><div class="gauge-fill" id="mon-cpu-fill" style="width:0%"></div></div>
               <div class="gauge-detail">Cores: <span id="mon-cpu-cores">—</span></div>
             </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Memória RAM</span></div>
+          <div class="monitor-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Memória RAM</span></div>
             <div class="monitor-gauge">
               <div class="gauge-value" id="mon-ram">— %</div>
               <div class="gauge-bar"><div class="gauge-fill" id="mon-ram-fill" style="width:0%"></div></div>
               <div class="gauge-detail" id="mon-ram-detail">—</div>
             </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Processo</span></div>
-            <div class="monitor-item"><span class="mon-label">RSS</span><span class="mon-value" id="mon-rss">—</span></div>
-            <div class="monitor-item"><span class="mon-label">Heap usado</span><span class="mon-value" id="mon-heap-used">—</span></div>
-            <div class="monitor-item"><span class="mon-label">Heap total</span><span class="mon-value" id="mon-heap-total">—</span></div>
-            <div class="monitor-item"><span class="mon-label">PID</span><span class="mon-value" id="mon-pid">—</span></div>
+          <div class="monitor-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Processo</span></div>
+            <div class="monitor-list">
+              <div class="mon-item"><span class="mon-label">RSS</span><span class="mon-value" id="mon-rss">—</span></div>
+              <div class="mon-item"><span class="mon-label">Heap usado</span><span class="mon-value" id="mon-heap-used">—</span></div>
+              <div class="mon-item"><span class="mon-label">Heap total</span><span class="mon-value" id="mon-heap-total">—</span></div>
+              <div class="mon-item"><span class="mon-label">PID</span><span class="mon-value" id="mon-pid">—</span></div>
+            </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Uptime</span></div>
-            <div class="monitor-item"><span class="mon-label">Tempo ativo</span><span class="mon-value" id="mon-uptime">—</span></div>
-            <div class="monitor-item"><span class="mon-label">Node</span><span class="mon-value" id="mon-node">—</span></div>
-            <div class="monitor-item"><span class="mon-label">Plataforma</span><span class="mon-value" id="mon-platform">—</span></div>
+          <div class="monitor-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Uptime</span></div>
+            <div class="monitor-list">
+              <div class="mon-item"><span class="mon-label">Tempo ativo</span><span class="mon-value" id="mon-uptime">—</span></div>
+              <div class="mon-item"><span class="mon-label">Node</span><span class="mon-value" id="mon-node">—</span></div>
+              <div class="mon-item"><span class="mon-label">Plataforma</span><span class="mon-value" id="mon-platform">—</span></div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- Terminal e Logs -->
-      <section id="view-terminal" class="view hidden">
+      <!-- ---------------------------------------------------------------
+           TERMINAL E LOGS
+           --------------------------------------------------------------- -->
+      <section id="view-terminal" class="view hidden" aria-label="Terminal e Logs">
         <div class="page-header">
           <h2>Terminal e Logs</h2>
           <p>Logs do Lucky, eventos do sistema e histórico de comandos.</p>
         </div>
-        <div class="grid grid-2">
-          <div class="card glass full-width">
+
+        <div class="grid grid-terminal">
+          <div class="terminal-card glass full-width">
             <div class="terminal-header">
               <div class="terminal-controls">
-                <div class="dot red"></div>
-                <div class="dot yellow"></div>
-                <div class="dot green"></div>
+                <div class="dot dot-red"></div>
+                <div class="dot dot-yellow"></div>
+                <div class="dot dot-green"></div>
               </div>
               <div class="terminal-title">lucky.log</div>
             </div>
@@ -380,47 +648,106 @@
               <div class="terminal-line">> Lucky Command Center iniciado.</div>
             </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Ações Rápidas</span></div>
+
+          <div class="terminal-actions glass col-span-1">
+            <div class="card-header"><span class="card-title">Ações Rápidas</span></div>
             <div class="quick-actions">
-              <button id="btn-refresh-logs" class="btn-outline full-width">Atualizar Logs</button>
-              <button id="btn-verify-audit" class="btn-outline full-width">Verificar Auditoria</button>
+              <button class="btn-outline btn-full" id="btn-refresh-logs">Atualizar Logs</button>
+              <button class="btn-outline btn-full" id="btn-verify-audit">Verificar Auditoria</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Settings -->
-      <section id="view-settings" class="view hidden">
+      <!-- ---------------------------------------------------------------
+           SETTINGS
+           --------------------------------------------------------------- -->
+      <section id="view-settings" class="view hidden" aria-label="Settings">
         <div class="page-header">
           <h2>Settings</h2>
           <p>Configurações de aparência, modelos de IA, conexões e segurança.</p>
         </div>
-        <div class="grid grid-2">
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Aparência</span></div>
-            <div class="setting-row"><label class="setting-label" for="setting-theme">Tema</label><select id="setting-theme" class="glass-input"><option>Escuro</option><option>Claro</option></select></div>
-            <div class="setting-row"><label class="setting-label" for="setting-accent">Cor de destaque</label><input type="color" id="setting-accent" value="#00f3ff" class="glass-input"></div>
-            <div class="setting-row"><label class="setting-label" for="setting-animations">Animações</label><select id="setting-animations" class="glass-input"><option>Ativadas</option><option>Desativadas</option></select></div>
+
+        <div class="grid grid-settings">
+          <div class="settings-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Aparência</span></div>
+            <div class="control-form">
+              <div class="field-row">
+                <label class="field-label" for="setting-theme">Tema</label>
+                <select id="setting-theme" class="field-select">
+                  <option value="dark">Escuro</option>
+                  <option value="light">Claro</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="setting-accent">Cor de destaque</label>
+                <input type="color" id="setting-accent" value="#F59E0B" class="field-input">
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="setting-animations">Animações</label>
+                <select id="setting-animations" class="field-select">
+                  <option value="enabled">Ativadas</option>
+                  <option value="disabled">Desativadas</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Modelos de IA</span></div>
-            <div class="setting-row"><label class="setting-label" for="setting-provider">Provedor de IA</label><select id="setting-provider" class="glass-input"><option>none</option><option>ollama</option><option>openai</option><option>nvidia</option></select></div>
-            <div class="setting-row"><label class="setting-label" for="setting-model">Modelo</label><input type="text" id="setting-model" value="qwen2.5:7b" class="glass-input"></div>
-            <div class="setting-row"><label class="setting-label" for="setting-baseurl">Base URL</label><input type="text" id="setting-baseurl" placeholder="http://localhost:11434" class="glass-input"></div>
-            <button id="btn-save-settings" class="btn-primary">Salvar Configurações</button>
+
+          <div class="settings-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Modelos de IA</span></div>
+            <div class="control-form">
+              <div class="field-row">
+                <label class="field-label" for="setting-provider">Provedor de IA</label>
+                <select id="setting-provider" class="field-select">
+                  <option value="none">none</option>
+                  <option value="ollama">ollama</option>
+                  <option value="openai">openai</option>
+                  <option value="nvidia">nvidia</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="setting-model">Modelo</label>
+                <input type="text" id="setting-model" value="qwen2.5:7b" class="field-input">
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="setting-baseurl">Base URL</label>
+                <input type="text" id="setting-baseurl" placeholder="http://localhost:11434" class="field-input">
+              </div>
+              <button class="btn-primary btn-full" id="btn-save-settings">Salvar Configurações</button>
+            </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Segurança</span></div>
-            <div class="setting-row"><label class="setting-label" for="setting-session-timeout">Timeout de sessão</label><input type="number" id="setting-session-timeout" value="240" class="glass-input"> min</div>
-            <div class="setting-row"><label class="setting-label" for="setting-require-approval">Aprovação requerida</label><select id="setting-require-approval" class="glass-input"><option>Sim</option><option>Não</option></select></div>
-            <div class="setting-row"><label class="setting-label" for="setting-sandbox">Sandbox</label><select id="setting-sandbox" class="glass-input"><option>Habilitado</option><option>Desabilitado</option></select></div>
+
+          <div class="settings-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Segurança</span></div>
+            <div class="control-form">
+              <div class="field-row">
+                <label class="field-label" for="setting-session-timeout">Timeout de sessão</label>
+                <input type="number" id="setting-session-timeout" value="240" class="field-input"> min
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="setting-require-approval">Aprovação requerida</label>
+                <select id="setting-require-approval" class="field-select">
+                  <option value="true">Sim</option>
+                  <option value="false">Não</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label class="field-label" for="setting-sandbox">Sandbox</label>
+                <select id="setting-sandbox" class="field-select">
+                  <option value="true">Habilitado</option>
+                  <option value="false">Desabilitado</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <div class="card glass col-span-1">
-            <div class="card-header"><span class="badge badge-cyan">Sistema</span></div>
-            <div class="setting-row"><span class="setting-label">Versão</span><span class="setting-value" id="setting-version">0.4.0</span></div>
-            <div class="setting-row"><span class="setting-label">Modo</span><span class="setting-value" id="setting-mode">ask</span></div>
-            <div class="setting-row"><span class="setting-label">Node</span><span class="setting-value" id="setting-node">—</span></div>
+
+          <div class="settings-card glass col-span-1">
+            <div class="card-header"><span class="card-title">Sistema</span></div>
+            <div class="control-form">
+              <div class="field-row"><span class="field-label">Versão</span><span class="field-value" id="setting-version">0.4.0</span></div>
+              <div class="field-row"><span class="field-label">Modo</span><span class="field-value" id="setting-mode">ask</span></div>
+              <div class="field-row"><span class="field-label">Node</span><span class="field-value" id="setting-node">—</span></div>
+            </div>
           </div>
         </div>
       </section>
@@ -428,44 +755,27 @@
     </main>
   </div>
 
+  <!-- Toast container -->
+  <div class="toast-container" id="toast-container"></div>
+
   <script type="module" src="js/api.js"></script>
-  <script type="module" src="js/dashboard-cycles.js"></script>
+  <script type="module" src="js/main.js"></script>
 
+  <!-- Service Worker (PWA) -->
   <script>
-    // Inicializar dashboard de ciclos quando o DOM estiver pronto
-    if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", () => {
-        window.initDashboardCycles?.();
-      });
-    } else {
-      window.initDashboardCycles?.();
-    }
-  </script>
-
-  <!-- Service Worker (PWA) — limpa registro antigo e registra novo -->
-  <script>
-    // Desregistra service workers antigos (v1 com login) e limpa caches
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then((registrations) => {
-        for (const reg of registrations) {
-          reg.unregister();
-        }
+        for (const reg of registrations) reg.unregister();
       });
       if ('caches' in window) {
         caches.keys().then((names) => {
-          for (const name of names) {
-            caches.delete(name);
-          }
+          for (const name of names) caches.delete(name);
         });
       }
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/sw.js')
-          .then((reg) => {
-            console.log('Service Worker registrado:', reg.scope);
-          })
-          .catch((err) => {
-            console.log('Erro ao registrar Service Worker:', err);
-          });
+          .then((reg) => console.log('SW registrado:', reg.scope))
+          .catch((err) => console.log('Erro SW:', err));
       });
     }
   </script>

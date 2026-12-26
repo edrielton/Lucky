@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ApprovalGate } from "../kernel/approval.ts";
 import { Audit } from "../kernel/audit.ts";
-import { decide } from "../kernel/policy.ts";
+import { ToolExecutionService } from "../kernel/tool-execution.ts";
 import type { ChatMessage, Mode, ModelProvider, Tool, ToolCall } from "../types.ts";
 import type { Store } from "../store.ts";
 
@@ -21,48 +21,30 @@ export interface AgentDeps {
   gate: ApprovalGate;
   audit: Audit;
   store?: Store;
+  toolExecutionService: ToolExecutionService;
 }
 
 const wrap = (name: string, out: string) =>
   `<dados_da_ferramenta nome="${name}">\n${out.replaceAll("</dados_da_ferramenta>", "").slice(0, 8000)}\n</dados_da_ferramenta>`;
 
-function summarize(tool: Tool, args: Record<string, unknown>): string {
-  if (tool.name === "write_file") {
-    const c = String(args.content ?? "");
-    return `ESCREVER ${args.path} (${c.length} caracteres)\n--- início do conteúdo ---\n${c.slice(0, 600)}${c.length > 600 ? "\n[...]" : ""}`;
-  }
-  return `${tool.name.toUpperCase()} ${JSON.stringify(args)}`;
-}
-
 async function execOne(call: ToolCall, d: AgentDeps, byName: Map<string, Tool>): Promise<{ out: string; denied: boolean }> {
   const tool = byName.get(call.name);
   if (!tool) return { out: `Ferramenta desconhecida: ${call.name}`, denied: false };
-  const decision = decide(tool, call.args, d.mode, d.workspace);
-  if (decision.action === "deny") {
-    d.audit.log("deny", tool.name, decision.reason);
-    d.store?.recordExperience({ kind: "error", context: `policy:${tool.name}`, action: "denied", result: decision.reason });
-    return { out: `NEGADO: ${decision.reason}`, denied: true };
+
+  // Execução via serviço central de autorização (decide + ApprovalGate + permissões de plugin)
+  const result = await d.toolExecutionService.execute(tool, call.args, d.mode, d.workspace);
+
+  if (!result.ok) {
+    const denied = result.output.startsWith("NEGADO:") || result.output.startsWith("REJEITADO:") || result.output.startsWith("ERRO:");
+    d.audit.log("deny", tool.name, result.output);
+    d.store?.recordExperience({ kind: "error", context: `policy:${tool.name}`, action: "denied", result: result.output });
+    return { out: `NEGADO: ${result.output}`, denied: true };
   }
-  let approved = false;
-  if (decision.action === "ask") {
-    const ok = await d.gate.request(tool.name, call.args, summarize(tool, call.args));
-    d.audit.log(ok ? "approve" : "reject", tool.name, JSON.stringify(call.args));
-    if (!ok) return { out: "REJEITADO pelo usuário", denied: true };
-    if (!d.gate.consume(tool.name, call.args)) return { out: "NEGADO: aprovação não corresponde à ação", denied: true };
-    approved = true;
-  }
-  try {
-    const r = await tool.run(call.args, { workspace: d.workspace, home: d.home, approved });
-    d.audit.log("run", tool.name, `${r.ok ? "ok" : "falha"} ${JSON.stringify(call.args)}`);
-    const safeResult = r.ok ? "execução concluída" : redactLearningText(r.output);
-    d.store?.recordExperience({ kind: r.ok ? "outcome" : "error", context: `tool:${tool.name}`, action: r.ok ? "success" : "failure", result: safeResult });
-    return { out: r.output, denied: false };
-  } catch (e) {
-    d.audit.log("error", tool.name, (e as Error).message);
-    const message = redactLearningText((e as Error).message);
-    d.store?.recordExperience({ kind: "error", context: `tool:${tool.name}`, action: "exception", result: message });
-    return { out: `ERRO: ${(e as Error).message}`, denied: false };
-  }
+
+  d.audit.log("run", tool.name, `${result.ok ? "ok" : "falha"} ${JSON.stringify(call.args)}`);
+  const safeResult = result.ok ? "execução concluída" : redactLearningText(result.output);
+  d.store?.recordExperience({ kind: result.ok ? "outcome" : "error", context: `tool:${tool.name}`, action: result.ok ? "success" : "failure", result: safeResult });
+  return { out: result.output, denied: false };
 }
 
 export async function runAgent(d: AgentDeps, goal: string, maxSteps = 12): Promise<{ text: string; steps: number; denied: number }> {

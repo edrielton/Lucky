@@ -53,14 +53,14 @@ export async function handleSettings(
     return;
   }
 
-  if (method === "GET" && url.pathname === "/api/v1/settings" && category) {
+  if (method === "GET" && category) {
     const saved = readSettings();
     const value = saved[category] ?? DEFAULTS[category] ?? null;
     sendJson(res, 200, { category, value });
     return;
   }
 
-  if (method === "PUT" && url.pathname === "/api/v1/settings" && category) {
+  if (method === "PUT" && category) {
     const body = await parseJsonBody(req) as Record<string, unknown>;
     const saved = readSettings();
     saved[category] = { ...(saved[category] as Record<string, unknown> ?? {}), ...body };

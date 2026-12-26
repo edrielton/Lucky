@@ -7,6 +7,7 @@ import { runAgent } from "./agent/loop.ts";
 import { openDb } from "./db.ts";
 import { ApprovalGate } from "./kernel/approval.ts";
 import { Audit } from "./kernel/audit.ts";
+import { initToolExecutionService } from "./kernel/tool-execution.ts";
 import { NullProvider, OllamaProvider, OpenAICompatProvider } from "./model/providers.ts";
 import { FallbackProvider } from "./model/fallback.ts";
 import { Store, type Criterion } from "./store.ts";
@@ -406,7 +407,22 @@ export async function main(entryPath = fileURLToPath(import.meta.url)) {
     console.log(`\n⚠ APROVAÇÃO NECESSÁRIA [${hash.slice(0, 8)}]\n${summary}`);
     return /^(s|sim|y|yes)$/i.test((await rl.question("Aprovar? (s/N) ")).trim());
   });
-  const deps = { provider, tools: builtinTools, workspace, home, mode, gate, audit, store };
+
+  // Serviço central de execução e autorização de ferramentas
+  const toolExecutionService = initToolExecutionService({
+    gate,
+    audit,
+    store,
+    workspace,
+    home,
+  });
+
+  // Registra ferramentas builtin no serviço central
+  for (const tool of builtinTools) {
+    toolExecutionService.registerTool(tool, "lucky-core");
+  }
+
+  const deps = { provider, tools: builtinTools, workspace, home, mode, gate, audit, store, toolExecutionService };
 
   const packageInfo = JSON.parse(fs.readFileSync(path.resolve(path.dirname(entryPath), "../package.json"), "utf8")) as { version?: string };
   console.log(`Lucky ${packageInfo.version ?? "versão desconhecida"} — modelo: ${provider.name} · modo: ${mode} · workspace: ${workspace}`);

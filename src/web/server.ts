@@ -20,10 +20,13 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { openDb } from "../db.ts";
 import { Audit } from "../kernel/audit.ts";
 import { Store } from "../store.ts";
+import { ApprovalGate } from "../kernel/approval.ts";
+import { initToolExecutionService } from "../kernel/tool-execution.ts";
+import { builtinTools } from "../tools/builtin.ts";
 import { NullProvider, OllamaProvider, OpenAICompatProvider } from "../model/providers.ts";
 import { FallbackProvider } from "../model/fallback.ts";
 import { inspectSandboxCapability } from "../security/sandbox.ts";
-import { CSS_CONTENT } from "./css-content.ts";
+import { handleReports } from "./api/reports.ts";
 
 function buildSingleProvider(kind: string, model: string) {
   if (kind === "ollama") return new OllamaProvider(process.env.LUCKY_BASE_URL ?? "http://localhost:11434", model);
@@ -56,7 +59,7 @@ function makeProvider() {
 const HOME = path.resolve(process.env.LUCKY_HOME ?? path.join(os.homedir(), ".lucky"));
 const WORKSPACE = path.resolve(process.env.LUCKY_WORKSPACE ?? "workspace");
 const WEB_PORT = Number(process.env.LUCKY_WEB_PORT ?? "43128");
-const WEB_HOST = "127.0.0.1";
+const WEB_HOST = process.env.LUCKY_WEB_HOST ?? "127.0.0.1";
 export const SESSION_TTL_MS = 4 * 60 * 60 * 1000; // 4 horas
 const WEB_ROOT = path.resolve(import.meta.dirname, "..", "..", "web");
 
@@ -65,6 +68,21 @@ const db = openDb(HOME);
 const audit = new Audit(db);
 const store = new Store(db);
 const provider = makeProvider();
+
+// Serviço central de execução e autorização de ferramentas (instância web)
+const webGate = new ApprovalGate(async () => false);
+const toolExecutionService = initToolExecutionService({
+  gate: webGate,
+  audit,
+  store,
+  workspace: WORKSPACE,
+  home: HOME,
+});
+
+// Registra ferramentas builtin no serviço central
+for (const tool of builtinTools) {
+  toolExecutionService.registerTool(tool, "lucky-core");
+}
 
 // Sessões ativas (memória). Em produção poderia ser persistido no SQLite.
 type Session = { token: string; createdAt: number; lastSeen: number };
@@ -260,6 +278,8 @@ function requireAuth(handler: (req: AuthenticatedRequest, res: http.ServerRespon
 // ---------------------------------------------------------------------------
 
 import { handleLogin, handleLogout, handleSession, getAccessToken } from "./api/auth.ts";
+import { handleAgent } from "./api/agent.ts";
+import { handleLangGraph } from "./api/langgraph.ts";
 
 // ---------------------------------------------------------------------------
 // Servidor HTTP
@@ -333,6 +353,14 @@ export function startWebServer(): http.Server {
   server.listen(WEB_PORT, WEB_HOST, () => {
     audit.log("web_server_started", "core", `port=${WEB_PORT} host=${WEB_HOST}`);
     console.log(`Lucky Command Center ativo em http://${WEB_HOST}:${WEB_PORT}`);
+    if (WEB_HOST === "0.0.0.0") {
+      console.warn("⚠ Servidor web escutando em TODAS as interfaces de rede.");
+      console.warn("   Qualquer dispositivo na rede pode acessar. Use apenas em rede local confiável.");
+    }
+    // Expor store, provider e audit para as APIs do agente
+    (globalThis as any).__luckyStore = store;
+    (globalThis as any).__luckyProvider = provider;
+    (globalThis as any).__luckyAudit = audit;
   });
 
   server.on("error", (err: NodeJS.ErrnoException) => {
@@ -417,9 +445,24 @@ async function handleApi(
         await handleNotificacoes(req, res, method);
         break;
       }
+      case "agent": {
+        const { handleAgent } = await import("./api/agent.ts");
+        await handleAgent(req, res, method);
+        break;
+      }
+      case "langgraph": {
+        const { handleLangGraph } = await import("./api/langgraph.ts");
+        await handleLangGraph(req, res, method);
+        break;
+      }
       case "metrics": {
         const { handleMetrics } = await import("./api/metrics.ts");
         await handleMetrics(req, res, method);
+        break;
+      }
+      case "reports": {
+        const { handleReports } = await import("./api/reports.ts");
+        await handleReports(req, res);
         break;
       }
       default:
@@ -452,18 +495,6 @@ function serveStatic(res: http.ServerResponse, filePath: string, contentType?: s
     const ext = path.extname(filePath).toLowerCase();
     const type = contentType ?? mimeType(ext);
     const isHtml = ext === ".html";
-
-    // Serve CSS embutido para evitar problemas de cache do sistema de arquivos
-    if (ext === ".css" && filePath.endsWith("style.css")) {
-      const body = CSS_CONTENT;
-      res.writeHead(200, {
-        "Content-Type": "text/css; charset=utf-8",
-        "Content-Length": String(Buffer.byteLength(body)),
-        "Cache-Control": "no-cache, no-store, must-revalidate",
-      });
-      res.end(body);
-      return;
-    }
 
     const stat = fs.lstatSync(filePath);
     res.writeHead(200, {

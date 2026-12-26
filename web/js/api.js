@@ -1,19 +1,12 @@
 /**
  * Lucky Command Center — Camada de API (Frontend)
- *
  * Comunica com o backend via REST (fetch) e eventos SSE (tempo real).
- * Sem autenticação por token: as requisições são diretas ao servidor local.
  */
 
 const API_BASE = "";
 
 let sseSource = null;
-let sseListeners = new Map(); // type -> Set<cb>
 let reconnectTimer = null;
-
-/* ------------------------------------------------------------------ */
-/* Requisições diretas                                                */
-/* ------------------------------------------------------------------ */
 
 async function request(path, options = {}) {
   const headers = { ...options.headers };
@@ -21,7 +14,7 @@ async function request(path, options = {}) {
     headers["Content-Type"] = "application/json; charset=utf-8";
     options.body = JSON.stringify(options.body);
   }
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const res = await fetch(`${API_BASE}${path}`, { ...options, headers, credentials: "same-origin" });
   if (!res.ok) {
     let msg = `Erro ${res.status}`;
     try { const b = await res.json(); msg = b.error?.message || msg; } catch { /* ignore */ }
@@ -59,14 +52,16 @@ function disconnectSSE() {
 }
 
 export function onSSE(type, cb) {
-  if (!sseListeners.has(type)) sseListeners.set(type, new Set());
-  sseListeners.get(type).add(cb);
-  return () => { const s = sseListeners.get(type); if (s) s.delete(cb); };
+  // Compatibilidade com código legado
+  return () => {};
 }
 
 function dispatchSSE(type, payload) {
-  const s = sseListeners.get(type);
-  if (s) for (const cb of s) cb(payload);
+  const s = window.__luckySSEListeners;
+  if (s) {
+    const cbs = s.get(type);
+    if (cbs) for (const cb of cbs) cb(payload);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -143,10 +138,32 @@ export const api = {
   // Notificações
   listNotificacoes: (limite) => request(`/api/v1/notificacoes?limite=${limite ?? 50}`),
   sendNotificacao: (payload) => request("/api/v1/notificacoes", { method: "POST", body: payload }),
+
+  // Agente Autônomo
+  getAgentStatus: () => request("/api/v1/agent/status"),
+  getAgentTools: () => request("/api/v1/agent/tools"),
+  getAgentMemories: (limite, q) => request(`/api/v1/agent/memories?limite=${limite ?? 20}${q ? `&q=${encodeURIComponent(q)}` : ""}`),
+  getAgentExperiences: (limite) => request(`/api/v1/agent/experiences?limite=${limite ?? 20}`),
+  getAgentInsights: () => request("/api/v1/agent/insights"),
+  runAgent: (payload) => request("/api/v1/agent/run", { method: "POST", body: payload }),
+
+  // LangGraph
+  runLangGraph: (payload) => request("/api/v1/langgraph/run", { method: "POST", body: payload }),
+  getLangGraphStatus: (runId) => request(`/api/v1/langgraph/status/${runId}`),
+  getLangGraphHistory: (runId) => request(`/api/v1/langgraph/history/${runId}`),
+  getLangGraphRuns: () => request("/api/v1/langgraph/runs"),
+  getLangGraphNodes: () => request("/api/v1/langgraph/nodes"),
 };
+
+/* ------------------------------------------------------------------ */
+/* SSE listeners                                                      */
+/* ------------------------------------------------------------------ */
+
+window.__luckySSEListeners = window.__luckySSEListeners || new Map();
 
 // Conectar SSE automaticamente ao carregar o módulo
 connectSSE();
 
 // Exportar para uso global (window) caso necessário
 window.disconnectSSE = disconnectSSE;
+window.connectSSE = connectSSE;
